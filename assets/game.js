@@ -1,0 +1,154 @@
+const $=id=>document.getElementById(id),app=$('app'),seq=n=>Array.from({length:n},(_,i)=>i),rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)],shuffle=a=>{for(let i=a.length-1;i;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},btn=(s,f,c='')=>'<button class="'+c+'" onclick="'+f+'">'+s+'</button>',row=s=>'<div class=row>'+s+'</div>',big=s=>'<div class=big>'+s+'</div>',opts=(a,f)=>'<div class=opts>'+a.map((x,i)=>btn(x,f+'('+i+')')).join('')+'</div>',names=['Verde','Portocaliu'],color=t=>t?'b':'a',mark=t=>'<b class='+color(t)+'>'+names[t]+'</b>',games=[],cats=['Toate','Strategie','Logică','Noroc','Minte','Reflexe']
+let cat=0,g=-1,t,score,over,rule,sel,B,N,timer,turn,draw,act,extra,info,search='',last=+localStorage.last||0
+function add(name,icon,c,r,init){games.push({name,icon,c,r,init})}
+function home(){clearTimeout(timer);g=-1;app.innerHTML=row('<b class=a style="font-size:25px">DUO ◈</b><small>2 JUCĂTORI · OFFLINE</small>')+'<h1>Ce jucăm?</h1>'+btn('▷ &nbsp; '+(localStorage.last?'Joacă din nou':'Începe cu')+' · '+games[last].name,'start('+last+')','on')+'<p><input id=q placeholder="Caută în cele '+games.length+' jocuri" oninput="search=this.value;cards()"></p><nav>'+cats.map((x,i)=>btn(x,'cat='+i+';home()',i==cat?'on':'')).join('')+'</nav><div class=cards id=list></div>';$('q').value=search;cards()}
+function cards(){let norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');$('list').innerHTML=games.map(({name,icon,c},i)=>(!cat||cat==c)&&norm(name).includes(norm(search))?btn('<small>'+String(i+1).padStart(2,'0')+'</small><i>'+icon+'</i>'+name,'start('+i+')'):'').join('')||'Niciun joc găsit.'}
+window.duoBack=function(){if(g>=0)home();else history.back()}
+function start(i){clearTimeout(timer);g=last=i;localStorage.last=i;t=0;score=[0,0];turn=0;over='';sel=-1;info=extra='';rule=games[i].r;app.innerHTML=row(btn('‹ Jocuri','home()')+'<b>'+games[i].name+'</b>'+btn('↻','if(over||confirm(\'Reîncepi partida?\'))start(g)'))+'<div class=layout><div class=play id=board></div><div><div class=panel id=status></div><div id=more></div><details open><summary>Cum se joacă</summary><p id=rules></p></details></div></div>';games[i].init();$('rules').innerHTML=rule;paint();scrollTo(0,0)}
+function paint(){ $('board').innerHTML=draw();$('status').innerHTML=row(mark(0)+'<b>'+score.join('　•　')+'</b>'+mark(1))+'<p></p>'+(over?'<div class=end>'+over+'</div>':(info||'Mută '+mark(t)));$('more').innerHTML=over?'<p>'+btn('Încă o partidă','start(g)','on')+'</p>':extra}
+function tap(i){if(!over){act(i);paint()}}
+function win(k=t){over=k<0?'Remiză':'A câștigat '+names[k]+'!';clearTimeout(timer)}
+function finish(){win(score[0]==score[1]?-1:+(score[1]>score[0]))}
+function next(){t=1-t;turn++;sel=-1;info=''}
+const token=v=>v?'<span class='+color(Math.abs(v)-1)+'>'+(v<0?'◉':'●')+'</span>':'',X=i=>i%N,Y=i=>Math.floor(i/N),at=(x,y)=>x>=0&&x<N&&y>=0&&y<N?y*N+x:-1,D=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]],step=(i,d,k=1)=>at(X(i)+d[0]*k,Y(i)+d[1]*k),near=(i,ds=D)=>ds.map(d=>step(i,d)).filter(j=>j>=0),all=()=>seq(B.length)
+function grid(n,fn,cell=i=>token(B[i]),hints=()=>[]){N=n;B=Array(n*n).fill(0);act=fn;draw=()=>{let h=hints();return '<div class=grid style="--n:'+N+'">'+all().map(i=>btn(cell(i),'tap('+i+')',((X(i)+Y(i))%2?'alt ':'')+(i===sel?'sel ':'')+(h.includes(i)?'hint':''))).join('')+'</div>'}}
+add('Șah','♞',1,'Alege piesa, apoi o destinație marcată. Verde joacă cu albele. Sunt incluse rocada, en passant și promovarea.',()=>{
+let c=new Chess(),sq=i=>'abcdefgh'[i%8]+(8-Y(i)),moves=()=>sel<0?[]:c.moves({square:sq(sel),verbose:true})
+grid(8,i=>{let m=moves().find(m=>m.to==sq(i));if(!m){extra="";sel=c.get(sq(i))?.color==c.turn()?i:-1;return}if(m.promotion){extra=opts(['Damă','Turn','Nebun','Cal'],'promote');window.promote=j=>{if(!over){move({...m,promotion:'qrbn'[j]});paint()}};return}move(m)},i=>{let p=c.get(sq(i));return p?'<span class='+color(p.color=='b')+'>'+'♚♛♜♝♞♟'['kqrbnp'.indexOf(p.type)]+'</span>':''},()=>all().filter(i=>moves().some(m=>m.to==sq(i))))
+function move(m){if(!c.move(m))return;extra='';next();if(c.in_checkmate())win(1-t);else if(c.in_draw())win(-1);else if(c.in_check())info='Șah · '+mark(t)}
+})
+add('Table','⚄ ⚂',1,'Aruncă zarurile. Alege o coloană, apoi destinația aurie. Verde merge de la 24 la 1, Portocaliu invers. Reintră întâi de pe bară. La scoatere, alege coloana și apasă „Scoate”. Primul care scoate 15 câștigă.',()=>{
+let a=Array(26).fill(0),dice=[],legal=[],s=()=>t?-1:1,bar=()=>24+t
+for(let [i,v] of [[23,2],[12,5],[7,3],[5,5]]){a[i]=v;a[23-i]=-v}
+function paths(b,d){let out=[],z=s(),r=bar(),own=seq(24).filter(i=>b[i]*z>0),far=Math.max(...own.map(i=>t?24-i:i+1))
+for(let v of new Set(d))for(let i of b[r]?[r]:own){let j=(i==r?(t?-1:24):i)-z*v;if(j<0||j>23){if(i==r||far>6||v!=(t?24-i:i+1)&&far!=(t?24-i:i+1))continue;j=26}else if(b[j]*z< -1)continue
+let x=b.slice(),e=d.slice();e.splice(e.indexOf(v),1);x[i]-=z;if(j!=26){if(x[j]==-z){x[25-t]-=z;x[j]=0}x[j]+=z}
+let l=1+Math.max(0,...paths(x,e).map(m=>m.l));out.push({i,j,v,x,e,l})}
+let max=Math.max(...out.map(m=>m.l));return out.filter(m=>m.l==max&&(max!=1||m.v==Math.max(...out.map(m=>m.v))))}
+window.roll=()=>{if(dice.length||over)return;let x=1+rand(6),y=1+rand(6);dice=x==y?[x,x,x,x]:[x,y];refresh();paint()}
+function refresh(){legal=paths(a,dice);if(!legal.length){let msg=dice.length?'Zaruri blocate ('+dice.join(', ')+'). ':'';dice=[];next();info=msg+'Aruncă '+mark(t)}else if(a[bar()])sel=bar()}
+act=i=>{let m=legal.find(m=>m.i==sel&&m.j==i);if(m){a=m.x;dice=m.e;sel=-1;if(m.j==26&&++score[t]==15)return win();refresh()}else if(legal.some(m=>m.i==i))sel=i}
+draw=()=>{let point=i=>btn('<small>'+(i+1)+'</small>'+(a[i]?'<span class='+color(a[i]<0)+'>●</span><b class='+color(a[i]<0)+'>'+Math.abs(a[i])+'</b>':''),'tap('+i+')','point '+(i<12?'down ':'')+(i==sel?'sel ':'')+(legal.some(m=>m.i==sel&&m.j==i)?'hint ':'')),line=l=>'<div class=grid style="--n:12">'+l.map(point).join('')+'</div>';return line(seq(12).map(i=>i+12))+row('Bară '+a[24]+' / '+(-a[25])+(dice.length?'<b>'+dice.map(x=>'⚀⚁⚂⚃⚄⚅'[x-1]).join(' ')+'</b>':btn('Aruncă','roll()','on'))+(legal.some(m=>m.i==sel&&m.j==26)?btn('Scoate','tap(26)','on'):''))+line(seq(12).reverse())}
+})
+add('Dame','◉',1,'Dame englezești. Mergi diagonal înainte. Captura este obligatorie, inclusiv salturile succesive. Dama se deplasează și înapoi. Blochează sau capturează toate piesele adverse.',()=>{
+let chain=false
+function moves(){let m=[];for(let i of all())if(Math.abs(B[i])==t+1&&(!chain||sel==i))for(let d of D.slice(4)){if(B[i]>0&&d[1]!=(t?1:-1))continue;let j=step(i,d),k=step(i,d,2);if(B[j]===0&&!chain)m.push({i,j});if(Math.abs(B[j])==2-t&&B[k]===0)m.push({i,j:k,take:j})}return m.some(x=>x.take!=null)?m.filter(x=>x.take!=null):m}
+grid(8,i=>{let m=moves().find(x=>x.i==sel&&x.j==i);if(!m){if(!chain)sel=i;return}B[i]=B[sel];B[sel]=0;sel=i;chain=m.take!=null;if(chain)B[m.take]=0;if(B[i]>0&&Y(i)==(t?7:0)){B[i]*=-1;chain=false}if(chain&&moves().length)return;chain=false;next();if(!moves().length)win(1-t)},undefined,()=>moves().filter(m=>m.i==sel).map(m=>m.j));for(let i of all())if((X(i)+Y(i))%2)B[i]=Y(i)<3?2:Y(i)>4?1:0
+})
+add('Reversi','◐',1,'Încadrează piese adverse între două piese proprii pe orice direcție. Când nimeni nu mai poate muta, câștigă majoritatea.',()=>{
+function flip(i){if(B[i])return [];return D.flatMap(d=>{let j=step(i,d),l=[];while(B[j]==2-t){l.push(j);j=step(j,d)}return B[j]==t+1?l:[]})}
+let valid=()=>all().filter(i=>flip(i).length)
+grid(8,i=>{let l=flip(i);if(!l.length)return;for(let j of [...l,i])B[j]=1+t;score=[1,2].map(x=>B.filter(v=>v==x).length);next();if(!valid().length){next();if(!valid().length)finish()}},undefined,valid);B[27]=B[36]=1;B[28]=B[35]=2;score=[2,2]})
+function line(i,k){return [D[0],D[1],D[4],D[6]].some(d=>{let n=1;for(let s of [-1,1])for(let j=1;B[step(i,d,j*s)]==B[i];j++)n++;return n>=k})}
+for(let [name,n,k,mode] of [['X și 0',3,3,0],['Patru în linie',7,4,1],['Gomoku',13,5,0],['Evită trei',3,3,2],['Ordine și haos',6,5,3],['Patru pe dos',7,4,4],['Quixo simplu',5,5,5],['Trei pe fugă',3,3,6],['SOS',5,3,7],['Cinci cu capturi',11,5,8]]){
+add(name,['✕','⠿','⠶','⊘','◧','⤓','⇆','↻','S O S','✧'][mode],1,(['Formează '+k+' în linie, inclusiv diagonal.','Alege coloana. Prima linie de patru câștigă.','Pierzi dacă formezi trei în linie.','Ambii aleg X sau O. Verde vrea cinci semne identice consecutive, Portocaliu vrea să umple tabla fără o astfel de linie.','Alege coloana. Pierzi dacă aliniezi patru.','Alege o piesă proprie sau liberă de pe margine și apoi capătul rândului sau coloanei din care o împingi. Aliniază cinci.','Aliniază trei. La a patra piesă dispare cea mai veche a ta.','Alege S sau O și formează SOS în orice direcție. Fiecare SOS dă un punct și încă o tură.','Aliniază cinci sau capturează cinci perechi. Încadrează exact două piese adverse între piesele tale.'])[mode],()=>{
+let choice=1,q=[[],[]],letters=mode==7?' SO':' XO',select=()=>{extra=letters.slice(1).split('').map((x,j)=>btn(x,'choose('+j+')',choice==j+1?'on':'')).join(' ')};window.choose=j=>{choice=j+1;select();paint()};if([3,7].includes(mode))select()
+let ends=()=>sel<0?[]:[at(0,Y(sel)),at(n-1,Y(sel)),at(X(sel),0),at(X(sel),n-1)].filter(i=>i!=sel)
+grid(n,i=>{if(mode==5){if(!ends().includes(i)){if(near(i).length<8&&B[i]!=2-t)sel=i;return}let d=Math.sign(i-sel)*(Y(i)==Y(sel)?1:n);for(let j=sel;j!=i;j+=d)B[j]=B[j+d];B[i]=t+1;for(let v of [2-t,t+1])if(all().some(j=>B[j]==v&&line(j,k)))return win(v-1);return next()}
+if([1,4].includes(mode)){i=X(i);while(B[i+n]===0)i+=n}if(B[i])return
+if(mode==6){q[t].push(i);if(q[t].length>3)B[q[t].shift()]=0}
+B[i]=[3,7].includes(mode)?choice:t+1
+if(mode==8)for(let d of D)if(B[step(i,d)]==2-t&&B[step(i,d,2)]==2-t&&B[step(i,d,3)]==1+t){B[step(i,d)]=B[step(i,d,2)]=0;score[t]++}
+if(mode==7){let gain=D.filter(d=>choice==1?B[step(i,d)]==2&&B[step(i,d,2)]==1:B[step(i,d)]==1&&B[step(i,d,-1)]==1).length/choice;score[t]+=gain;if(!B.includes(0))finish();else if(!gain)next();return}
+if(line(i,k)||score[t]>=5)return win(mode==3?0:[2,4].includes(mode)?1-t:t);if(!B.includes(0))return win(mode==3?1:-1);next()},i=>[0,3,7].includes(mode)?'<b class='+color(B[i]-1)+'>'+letters[B[i]]+'</b>':token(B[i]),()=>mode==5?ends():[])
+})}
+for(let [m,name,r] of [
+[0,'Domineering','Verde pune un domino vertical în jos, Portocaliu orizontal spre dreapta.'],
+[1,'Cram','Ocupă două pătrate libere alăturate, atingând pe rând cele două capete.'],
+[2,'Șahul cailor','Continuă traseul comun cu salturi de cal, fără a reveni pe pătrate ocupate.'],
+[3,'Șarpele','Extinde traseul comun cu un pas orizontal sau vertical.'],
+[4,'Izolare','Mută pionul propriu un pas în orice direcție și apoi blochează o celulă liberă.'],
+[5,'Chomp','Alege o pătrățică și elimină tot dreptunghiul de deasupra și din dreapta ei. Pătratul ☠ este otrăvit.'],
+[6,'Regine','Pune regine astfel încât să nu se atace pe rând, coloană sau diagonală.'],
+[7,'Nori','Alege un loc fără vecini ocupați pe orizontală sau verticală.'],
+[8,'Col','Piesele de aceeași culoare nu se pot atinge pe laturi.'],
+[9,'Snort','Piesele de culori diferite nu se pot atinge pe laturi.'],
+[10,'Broaște','Verde înaintează în sus, Portocaliu în jos, drept un pas sau sărind peste o piesă în spațiul liber. Alege pionul. Saltul este automat dacă pasul e blocat.'],
+[11,'Clobber','Alege o piesă proprie și capturează un adversar vecin pe orizontală sau verticală.'],
+[12,'Amazoane mini','Mută regina în linie dreaptă sau diagonală și blochează o celulă aflată la vedere din noua poziție.'],
+[13,'Turnul comun','Mută turnul oricât pe orizontală sau verticală, fără să treci prin urme.'],
+[14,'Nebunul comun','Mută nebunul pe diagonală fără să treci prin urme.'],
+[15,'Cursa reginei','Mută regina spre stânga, în jos sau diagonal stânga-jos. Ajungi în colț și câștigi.']
+])add(name,['▥','▰','♘','〰','◈','◩','♛','☁','◇','◍','♟','✥','♕','♜','♝','♛'][m],2,r+' Cine nu mai are mutare pierde.',()=>{
+let pos=0,block=false,orth=D.slice(0,4),knight=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],n=m==11?5:7
+function rays(i,dirs){let a=[];for(let d of dirs)for(let k=1;B[step(i,d,k)]===0;k++)a.push(step(i,d,k));return a}
+function dest(i){if(m==1)return near(i,orth).filter(j=>!B[j]);if(m==11)return near(i,orth).filter(j=>B[j]==2-t);if(m==12)return rays(i,D);if(m==4)return near(i).filter(j=>!B[j]);if(m==10){let d=[0,t?1:-1],j=step(i,d);return j<0?[]:[B[j]?step(i,d,2):j].filter(k=>B[k]===0)}return []}
+function legal(){if(block)return m==4?all().filter(i=>!B[i]):rays(pos,D)
+if(sel>=0)return dest(sel)
+if([2,3].includes(m))return near(pos,m==2?knight:orth).filter(i=>!B[i])
+if(m>=13)return rays(pos,m==13?orth:m==14?D.slice(4):[[-1,0],[0,1],[-1,1]])
+return all().filter(i=>{if([4,10,11,12].includes(m))return B[i]==t+1&&dest(i).length
+if(B[i])return false
+if(m==0)return B[step(i,t?D[0]:D[1])]===0
+if(m==1)return dest(i).length
+if(m==5)return i!=n*(n-1)
+if(m==6)return !all().some(j=>B[j]&&(X(i)==X(j)||Y(i)==Y(j)||Math.abs(X(i)-X(j))==Math.abs(Y(i)-Y(j))))
+return !near(i,orth).some(j=>m==7?B[j]:B[j]==(m==8?t+1:2-t))})}
+grid(n,i=>{if(sel==i){sel=-1;return}if(!legal().includes(i))return
+if(block){B[i]=3;block=false}
+else if([1,4,11,12].includes(m)){if(sel<0){sel=i;return}B[sel]=m==1?1+t:0;B[i]=1+t;sel=-1;if([4,12].includes(m)){pos=i;block=true;info=mark(t)+' · Blochează un loc';return}}
+else if(m==10){B[dest(i)[0]]=t+1;B[i]=0}
+else if(m==5){for(let j of all())if(X(j)>=X(i)&&Y(j)<=Y(i))B[j]=3}
+else{if(m==0)B[step(i,t?D[0]:D[1])]=1+t;if([2,3,13,14,15].includes(m)){B[pos]=m==15?0:3;pos=i}B[i]=t+1}
+next();if(!legal().length)win(1-t)},i=>m==5?(B[i]?'':i==42?'☠':'▦'):B[i]==3?'▪':m==6&&B[i]?'<span class='+color(B[i]-1)+'>♛</span>':token(B[i]),()=>legal().filter(i=>!B[i]&&m!=5&&m!=6))
+if([2,3,13,14,15].includes(m)){pos=m==15?6:24;B[pos]=1}
+if([4,12].includes(m)){B[45]=1;B[3]=2}
+if(m==10)for(let i=0;i<n;i++){B[i]=2;B[42+i]=1}
+if(m==11)B=B.map((_,i)=>1+i%2)
+})
+for(let m=0;m<6;m++)add(['Nim','Nim invers','21 de bețe','Pătrate perfecte','Cursa la 100','Euclid'][m],['Ⅲ','Ⅳ','⋮','²','➚','÷'][m],2,['Alege o grămadă și ia oricâte obiecte din ea. Ultimul câștigă.','Ia oricâte dintr-o singură grămadă. Ultimul pierde.','Ia 1–3 bețe. Cine ia ultimul pierde.','Scade un pătrat perfect. Cine ajunge la zero câștigă.','Adaugă 1–10. Câștigă cine ajunge exact la 100.','Scade din numărul mare un multiplu al celui mic. Primul care obține zero câștigă.'][m],()=>{
+let a=m<2?[3,5,7]:m==5?[34+rand(25),12+rand(16)]:[m==2?21:m==3?47:100]
+draw=()=>a.map((v,i)=>big(m==4?100-v:v)+(m<3?'<div style="text-align:center" class=a>'+'▮ '.repeat(v)+'</div>':'')+(m==5&&i?'':seq(m<2?v:m==2?Math.min(v,3):m==3?Math.floor(Math.sqrt(v)):m==4?Math.min(v,10):Math.floor(v/a[1])).map(j=>{let k=m==3?(j+1)**2:m==5?(j+1)*a[1]:j+1;return btn((m==4?'+':'−')+k,'take('+i+','+k+')')}).join(' '))).join('')
+window.take=(i,k)=>{if(over)return;a[i]-=k;if(m==5)a.sort((x,y)=>y-x);if(m==5?!a[1]:!a.some(Boolean))win([1,2].includes(m)?1-t:t);else next();paint()}
+})
+add('Memorie','◫',2,'Întoarce două cartonașe. O pereche aduce un punct și încă o încercare.',()=>{
+let deck=shuffle([...('★☀♥♣♫✿⚑◆'.repeat(2))]),second=-1
+grid(4,i=>{if(B[i]||i==sel||second>=0)return;if(sel<0){sel=i;return}if(deck[i]==deck[sel]){B[i]=B[sel]=t+1;sel=-1;score[t]++;if(!B.includes(0))finish()}else{second=i;timer=setTimeout(()=>{second=-1;next();paint()},850)}},i=>B[i]?'<span class='+color(B[i]-1)+'>'+deck[i]+'</span>':i==sel||i==second?deck[i]:'?')
+})
+add('Kalah','⠿',1,'Verde joacă jos, Portocaliu sus. Alege un bol propriu. Distribui în sens antiorar, sărind peste depozitul advers. Ultima bilă în depozitul tău îți dă încă o tură. Într-un bol propriu gol capturezi și bilele opuse dacă există.',()=>{
+let a=Array(14).fill(4);a[6]=a[13]=0;let side=k=>seq(6).map(i=>i+7*k)
+draw=()=>[1,0].map(k=>'<div class=grid style="--n:6">'+(k?side(k).reverse():side(k)).map(i=>btn(a[i],'tap('+i+')',color(k))).join('')+'</div>').join('')
+act=i=>{if(!side(t).includes(i)||!a[i])return;let n=a[i];a[i]=0;while(n){i=(i+1)%14;if(i!=13-7*t){a[i]++;n--}}if(side(t).includes(i)&&a[i]==1&&a[12-i]){a[6+7*t]+=1+a[12-i];a[12-i]=a[i]=0}
+let end=[0,1].some(k=>side(k).every(j=>!a[j]));if(end)for(let k of [0,1])for(let j of side(k)){a[6+7*k]+=a[j];a[j]=0}score=[a[6],a[13]];if(end)finish();else if(i!=6+7*t)next()}
+})
+for(let m=0;m<7;m++)add(['Porcul','Două zaruri','Închide cutia','Mai mare sau mai mic','Douăzeci și unu','Șerpi și scări','Par sau impar'][m],['⚂','⚄⚅','▤','♠','♥','⤴','◑'][m],3,[
+'Aruncă sau păstrează punctele turei. La 1 pierzi tura și punctele ei. Primul la 50 câștigă.',
+'Strânge 75 de puncte. Un 1 pierde tura, doi de 1 șterg și scorul acumulat. Poți păstra punctele înainte de următoarea aruncare.',
+'Aruncă două zaruri și închide numere cu suma indicată. Când nu există combinație, urmează adversarul cu o cutie nouă. Câștigă suma închisă mai mare.',
+'Ghicește dacă următoarea carte are valoare mai mare sau mai mică. Asul are valoarea 1. Fiecare are 6 încercări.',
+'Trage cărți până te oprești. Asul valorează 11 sau 1, figurile 10. Peste 21 pierzi runda. Scorul cel mai apropiat de 21 câștigă.',
+'Aruncă pe rând. Ajungi exact la 36 pentru a câștiga. Săgețile mută automat pionul la numărul indicat.',
+'Ghicește paritatea sumei a două zaruri. Primul la 5 răspunsuri corecte câștigă.'
+][m],()=>{
+let pot=0,msg='',open=seq(9).map(i=>i+1),v=1+rand(13),hand=[],jump={3:14,8:19,16:26,21:30,13:5,24:9,32:17,35:22},die=()=>1+rand(6),buttons=[['Aruncă','Păstrez'],['Aruncă','Păstrez'],['Aruncă'],['Mai mare','Mai mică'],['Trag','Stop'],['Aruncă'],['Par','Impar']][m]
+function can(a,n){return n==0||n>0&&a.some((x,i)=>can(a.slice(i+1),n-x))}
+function box(){if(!can(open,pot)||!open.length){pot=0;if(t)finish();else{next();open=seq(9).map(i=>i+1)}}}
+draw=()=> (m==5?'<div class=grid style="--n:6">'+seq(36).map(i=>{let x=36-i;return '<button style="font-size:13px">'+x+(jump[x]?'→'+jump[x]:'')+'<br>'+score.map((v,j)=>v==x?token(j+1):'').join('')+'</button>'}).join('')+'</div>':'')+big(m==3?'♠ '+v:m==4?hand.join(' + ')+' = '+pot:m<3?'＋ '+pot:'')+'<p>'+msg+'</p>'+(m==2&&pot?open.map(x=>btn(x,'tap('+x+')',can(open.filter(y=>y!=x),pot-x)?'on':'')).join(' '):opts(buttons,'tap'))
+act=i=>{let a=die(),b=die();if(m<2){if(i){if(!pot)return;score[t]+=pot;pot=0;if(score[t]>=(m?75:50))win();else next();msg='';return}msg='⚀⚁⚂⚃⚄⚅'[a-1]+(m?'  '+'⚀⚁⚂⚃⚄⚅'[b-1]:'');if(a==1||m&&b==1){if(m&&a+b==2)score[t]=0;pot=0;next()}else pot+=a+(m?b:0)}
+if(m==2){if(!pot){pot=a+b;msg=a+' + '+b}else{if(!open.includes(i)||!can(open.filter(y=>y!=i),pot-i))return;pot-=i;score[t]+=i;open=open.filter(x=>x!=i)}box()}
+if(m==3){let w=1+rand(12);if(w>=v)w++;let ok=i?w<v:w>v;msg=v+' → '+w+(ok?' ✓':' ✕');if(ok)score[t]++;v=w;next();if(turn==12)finish()}
+if(m==4){if(!i){let c=Math.min(10,1+rand(13));hand.push(c==1?11:c);pot+=hand[hand.length-1];while(pot>21&&hand.includes(11)){hand[hand.indexOf(11)]=1;pot-=10}if(pot<21)return}score[t]=pot>21?0:pot;msg=names[t]+' · '+pot;if(t)finish();else{next();pot=0;hand=[]}}
+if(m==5){let j=score[t]+a;msg=names[t]+' · '+a;if(j<=36)score[t]=jump[j]||j;if(j==36)win();else next()}
+if(m==6){let ok=(a+b)%2==i;msg=a+' + '+b+(ok?' ✓':' ✕');if(ok&&++score[t]==5)win();else next()}}
+})
+for(let m=0;m<9;m++)add(['Calcul rapid','Fracții','Intrusul','Culoarea cernelii','Șiruri','Numără simboluri','Oglindă','Ora exactă','Litera lipsă'][m],['±','½','◉','Aa','…','✦','⇄','◷','Aᵦ'][m],4,['Alege rezultatul.','Alege fracția cea mai mare.','Găsește simbolul diferit.','Alege culoarea în care este scris cuvântul.','Completează progresia aritmetică.','Câte stele vezi?','Alege textul citit de la dreapta la stânga.','Calculează ora după intervalul dat.','Ce literă lipsește din alfabetul latin?'][m]+' Fiecare are 5 încercări.',()=>{
+let q,a,right,feedback=''
+function question(){let x=2+rand(10),y=2+rand(9),ans,abc='ABCDEFGHIJKLMNOPQRSTUVWXYZ',digits=v=>{ans=v;a=shuffle([v,v+1,v+3,v-1])}
+if(!m){let op=rand(3);q=x+' '+['+','×','−'][op]+' '+y;digits([x+y,x*y,x-y][op])}
+if(m==1){let f=shuffle(seq(9).map(i=>i+1)).slice(0,4);q='Care e mai mare?';a=f.map(i=>i+'/'+(i+1));ans=a[f.indexOf(Math.max(...f))]}
+if(m==2){let p=pick(['○◍','♧♣','♢♦','△▲','✧✦','▣▢']);q='Găsește intrusul';a=Array(12).fill(p[0]);ans=p[1];a[rand(12)]=ans}
+if(m==3){a=['Roșu','Verde','Albastru','Galben'];let j=rand(4);ans=a[j];q='<b style="color:'+['#ff7979','#74ec98','#7bbaff','#ffe26d'][j]+'">'+pick(a)+'</b>'}
+if(m==4){q=[x,x+y,x+2*y,'?'].join(' · ');digits(x+3*y)}
+if(m==5){q='<div style="font-size:24px">'+shuffle([...('★'.repeat(x)+'✧'.repeat(16-x))]).join(' ')+'</div>';digits(x)}
+if(m==6){let z=shuffle([...abc]).slice(0,5);q=z.join('');ans=z.reverse().join('');a=shuffle([ans,...[0,1,2].map(i=>{let b=z.slice();[b[i],b[i+1]]=[b[i+1],b[i]];return b.join('')})])}
+if(m==7){let u=rand(1440),v=15+rand(110),fmt=k=>[Math.floor(k/60)%24,k%60].map(j=>String(j).padStart(2,'0')).join(':');q=fmt(u)+' + '+v+' min';ans=fmt(u+v);a=shuffle([0,10,60,30].map(h=>fmt(u+v+h)))}
+if(m==8){let j=2+rand(22);q=abc.slice(j-2,j)+' ? '+abc.slice(j+1,j+3);ans=abc[j];a=shuffle([...abc.slice(j-2,j+2)])}
+right=a.indexOf(ans)}
+question();draw=()=>big(q)+opts(a,'tap')+'<p>'+feedback+'</p>';act=i=>{feedback=names[t]+(i==right?' ✓':' ✕ · Corect era '+a[right]);if(i==right)score[t]++;next();if(turn==10)finish();else question()}
+})
+for(let m=0;m<3;m++)add(['Start!','Sprint','Trage de frânghie'][m],['ϟ','»','⇋'][m],5,['Atinge când apare ACUM. Un start fals dă punctul adversarului. Primul la 3 câștigă.','Primul care atinge propria zonă de 30 de ori câștigă.','Atinge zona ta până ai un avans de 10 apăsări.'][m]+' Stați la capete opuse ale telefonului.',()=>{
+let ready=false;info='Jucați simultan';function wait(){timer=setTimeout(()=>{ready=true;paint()},1300+rand(3000))}if(!m)wait()
+draw=()=>'<div class=race>'+[1,0].map(j=>'<button onpointerdown="event.preventDefault();tap('+j+')">'+(m?names[j]:ready?'ACUM!':'Așteaptă')+' · '+score[j]+'</button>').join('')+'</div>'
+act=i=>{let k=m||ready?i:1-i;score[k]++;if(m==2?score[k]-score[1-k]>=10:score[k]>=(m?30:3))win(k);else if(!m){clearTimeout(timer);info=(ready?'Punct · ':'Start fals! Punct · ')+mark(k);ready=false;wait()}}
+})
+home()
