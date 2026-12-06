@@ -1,4 +1,5 @@
 set -e
+test -f repo/assets/cards/heart_1.png || bash repo/art.sh
 mkdir -p repo/res/drawable
 base64 -d repo/icon.b64 > repo/res/drawable/icon.png
 java -jar ecj*jar -source 1.6 -target 1.6 -cp android-4*.jar -d classes repo/Main.java
