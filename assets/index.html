@@ -25,4 +25,26 @@ main:has(.wood) .layout{gap:14px}
 .die{width:39px;height:39px;background:#fff6dc;border-radius:9px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:5px;gap:2px;box-shadow:0 3px #bc9c72}
 .pip{background:#321e15;border-radius:50%}
 @media(min-width:700px){main:has(.wood) .layout{grid-template-columns:minmax(0,2.6fr) minmax(185px,1fr)}}
+body:has(.playing){overflow:hidden}
+main#app.playing{padding:4px 6px;max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:3px}
+.playing header,#status{display:flex;align-items:center;gap:6px}
+.playing header b{flex:1;text-align:center;font-size:clamp(14px,2.5vw,19px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.playing header button{font:25px/1 sans-serif;width:44px;height:42px;padding:0;border-radius:13px;color:#b6f3d8}
+.playing header button:disabled{opacity:.32}
+#status{justify-content:center;font-size:clamp(12px,2.2vw,16px);min-height:26px;text-align:center;padding:2px 6px}
+#status span{flex:1}#status strong{color:#ffe691}
+#stage{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;overflow:hidden;position:relative}
+#stage #board.play{flex:none;max-width:none;margin:0;container-type:inline-size;text-align:center}
+#board .wood,#board .grid{margin:0 auto}
+#board .thrower{margin-top:5px}
+#more{text-align:center}#more:empty{display:none}
+#rules{background:#203c40;border:none;max-width:min(92vw,440px);border-radius:24px;color:white;padding:24px}
+#rules::backdrop{background:#041316c9}
+#rules p{color:#dfede7}
+#stage .race{height:calc(100dvh - 96px);grid-template-rows:1fr 1fr}
+#stage .race button{height:auto}
+#stage .opts button{min-height:clamp(48px,12vh,135px);font-size:clamp(20px,4vw,40px)}
+#stage .big{padding:2vh 0}
+#stage .grid+.grid{margin-top:6px}
+@media(max-height:500px){.playing header button{height:34px}#status{min-height:20px}#stage .opts button{padding:5px;min-height:35px}#stage .big{font-size:22px;padding:3px}#stage p{margin:4px}}
 </style><main id="app"></main><script src="chess.js"></script><script src="game.js"></script></html>
