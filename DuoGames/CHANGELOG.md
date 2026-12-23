@@ -32,3 +32,6 @@
 - Joc nou, nr. 71: **Bucla (Slitherlink)**, în „Minte și abilitate”, variante 5×5, 7×7, 10×10. Puzzle cu soluție unică, generat din seed pe telefon.
 - Reguli pe doi: ambii caută aceeași buclă. Muchie corectă = +1 și mai muți; greșită = −1, apare ✕ și pierzi rândul. Câștigă cine are mai multe puncte când bucla e completă. Merge contra calculatorului (4 niveluri), față în față, pasând telefonul și prin Bluetooth.
 - Limite: puzzle-ul 10×10 se generează în ~1–3 secunde la start; netestat pe telefon; calculatorul „simte” bucla cu o probabilitate care crește cu nivelul (nu deduce logic).
+
+## 1.0.7
+- Meniu: plăcuțe mult mai mici (3–4 pe rând pe telefon), fiecare cu o imagine reprezentativă a jocului (scena reală, după câteva mutări) și numele dedesubt.

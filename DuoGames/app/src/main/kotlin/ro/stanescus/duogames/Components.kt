@@ -188,20 +188,29 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun GamePreview(e: Entry, modifier: Modifier = Modifier) {
+    val st = remember(e.id) { androidx.compose.runtime.mutableStateOf<List<Op>?>(Preview.cache[e.id]).also { s -> if (s.value == null) Thread { s.value = Preview.ops(e) }.also { it.isDaemon = true }.start() } }
+    val paint = remember { android.graphics.Paint().apply { isAntiAlias = true } }
+    val ops = st.value
+    Canvas(modifier) {
+        if (ops != null && ops.isNotEmpty()) {
+            val k = size.width / Preview.S; val cv = drawContext.canvas
+            cv.save(); cv.scale(k, k); renderScene(ops, paint); cv.restore()
+        }
+    }
+}
+
+/** Plăcuță mică: imaginea jocului (scena reală, după câteva mutări), numele dedesubt și steluța pentru favorite. */
+@Composable
 fun GameCard(e: Entry, fav: Boolean, onClick: () -> Unit, onFav: () -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     val tone = Cx.category(e.cat)
-    Box(
-        modifier.aspectRatio(1.08f).clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(listOf(tone.copy(alpha = 0.34f), cs.surface))).clickable(onClick = onClick)
-    ) {
-        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(tone.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) { Text(e.icon, fontSize = 24.sp, color = cs.onSurface, maxLines = 1) }
-            Column {
-                Text(e.name, color = cs.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(if (e.realtime) "timp real" else e.cat, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(tone.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(tone.copy(alpha = 0.3f))) {
+            GamePreview(e, Modifier.fillMaxSize())
+            IconBtn(if (fav) Glyph.STAR else Glyph.STAR_OUT, onFav, Modifier.align(Alignment.TopEnd), tint = if (fav) Cx.Gold else Color.White.copy(alpha = 0.85f), size = 30.dp)
         }
-        IconBtn(if (fav) Glyph.STAR else Glyph.STAR_OUT, onFav, Modifier.align(Alignment.TopEnd), tint = if (fav) Cx.Gold else cs.onSurfaceVariant, size = 40.dp)
+        Text(e.name, Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp).height(30.dp), color = cs.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 

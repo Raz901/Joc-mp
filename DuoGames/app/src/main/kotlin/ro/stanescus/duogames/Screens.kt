@@ -107,8 +107,8 @@ fun MenuScreen(app: AppState) {
     }
     val browsing = query.isEmpty() && filter == "ALL"
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(158.dp), modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
+        columns = GridCells.Adaptive(96.dp), modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -164,7 +164,7 @@ fun MenuScreen(app: AppState) {
                     Column {
                         SectionTitle("Recente")
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(rec.size) { i -> val e = rec[i]; GameCard(e, app.favs.contains(e.id), { app.setup = e }, { app.toggleFav(e.id) }, Modifier.width(150.dp)) }
+                            items(rec.size) { i -> val e = rec[i]; GameCard(e, app.favs.contains(e.id), { app.setup = e }, { app.toggleFav(e.id) }, Modifier.width(96.dp)) }
                         }
                     }
                 }
