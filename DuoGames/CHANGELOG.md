@@ -35,3 +35,7 @@
 
 ## 1.0.7
 - Meniu: plăcuțe mult mai mici (3–4 pe rând pe telefon), fiecare cu o imagine reprezentativă a jocului (scena reală, după câteva mutări) și numele dedesubt.
+
+## 1.0.8
+- Joc nou, nr. 72: **Trasee feroviare** (Strategie): joc original de tip construit rute, pe harta României (17 orașe, 33 de rute). Tragi cărți de vagoane (5 culori + locomotivă ★ joker) sau ocupi rute plătind cu cărți; bilete cu două orașe de legat (+/− puncte); ultima rundă când cuiva îi rămân ≤2 vagoane; bonus 10 pentru cel mai lung traseu. Contra calculatorului (4 niveluri), pasând telefonul și prin Bluetooth (cărțile sunt ascunse).
+- Nu folosește numele, harta sau grafica jocului comercial „Ticket to Ride” (protejate), ci o hartă și reguli simplificate proprii.

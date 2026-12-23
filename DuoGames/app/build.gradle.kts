@@ -12,8 +12,8 @@ android {
         applicationId = "ro.stanescus.duogames"
         minSdk = 28
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.7"
+        versionCode = 8
+        versionName = "1.0.8"
     }
 
     buildTypes {
