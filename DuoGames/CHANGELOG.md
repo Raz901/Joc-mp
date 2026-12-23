@@ -36,6 +36,14 @@
 ## 1.0.7
 - Meniu: plăcuțe mult mai mici (3–4 pe rând pe telefon), fiecare cu o imagine reprezentativă a jocului (scena reală, după câteva mutări) și numele dedesubt.
 
+## 1.0.9
+- „Trasee feroviare” mult mai detaliat: hartă a României cu 33 de orașe la poziții geografice, contur de țară, Dunăre, Marea Neagră și Carpați.
+- 73 de rute (lungimi după distanța reală), dintre care mai multe duble: în doi jucători se poate ocupa o singură rută din pereche.
+- 45 de vagoane și 82 de cărți (14 pe culoare + 12 locomotive) pentru fiecare partidă.
+- Bilete: la start primești 3 și păstrezi cel puțin 2; mai târziu tragi 3 și păstrezi cel puțin 1 (panou de alegere). Orașele biletelor neîndeplinite sunt evidențiate pe hartă.
+- Scor: puncte pe rută (1/2/4/7/10), bilete (+/−), 10 puncte pentru drumul cel mai lung. Calculatorul alege bilete și trasee după costul rămas.
+- Limitări: nu a fost rulat pe telefon; fără tuneluri/feriboturi; compatibilitatea cu salvările vechi ale jocului „trasee” nu e garantată (jocurile salvate din 1.0.8 pot să nu se mai reia).
+
 ## 1.0.8
 - Joc nou, nr. 72: **Trasee feroviare** (Strategie): joc original de tip construit rute, pe harta României (17 orașe, 33 de rute). Tragi cărți de vagoane (5 culori + locomotivă ★ joker) sau ocupi rute plătind cu cărți; bilete cu două orașe de legat (+/− puncte); ultima rundă când cuiva îi rămân ≤2 vagoane; bonus 10 pentru cel mai lung traseu. Contra calculatorului (4 niveluri), pasând telefonul și prin Bluetooth (cărțile sunt ascunse).
 - Nu folosește numele, harta sau grafica jocului comercial „Ticket to Ride” (protejate), ci o hartă și reguli simplificate proprii.
