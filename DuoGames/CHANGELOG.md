@@ -1,0 +1,34 @@
+# DUO Games — jurnal de modificări
+
+## 1.0.0 (versiunea inițială)
+- 70 de jocuri pentru 1–2 jucători, toate desenate pe Canvas (fără WebView, fără imagini externe).
+- 4 niveluri AI: Începător, Mediu, Avansat, Expert (alpha-beta, MCTS sau Monte Carlo cu determinizare, după joc).
+- Moduri: contra calculatorului, față în față (controale de sus rotite la 180°), pasând telefonul (ecran de acoperire pentru informații ascunse).
+- Undo/Redo pe mai multe niveluri, salvare automată, „Continuă”, istoric, statistici, favorite, recente, căutare, categorii, „Surprinde-mă”.
+- Sunete sintetizate în cod, vibrații fără permisiuni, temă deschisă/întunecată, adaptare la ecran pliabil (după mărime, nu după model).
+- Interfață în română, cu diacritice. Funcționează complet offline, fără permisiuni.
+
+## 1.0.1
+- Față în față: întregul joc se rotește cu 180° spre jucătorul la rând (scris, cărți, foi de scor), butoane simetrice în ambele capete, carduri de pauză/rezultat duble. Se poate opri din Setări.
+
+## 1.0.2
+- Rotirea față în față se aplică doar jocurilor fără tablă (Yahtzee, Farkle, Porcul, Cutia închisă, Război, Pasians, Duel matematic, Sudoku, Diferențe, Simon). Jocurile cu tablă rămân fixe.
+
+## 1.0.3
+- Setare per joc „Întoarce jocul 180° spre jucătorul la rând” (Setări rapide din joc, salvată pe fiecare joc).
+- Șah: corectate piesele (tipurile erau decalate: pionii apăreau ca ture etc.); în față în față piesele negre sunt întoarse spre jucătorul de sus.
+- Amazoane: piesa e reprezentată ca regină.
+- Iconiță nouă a aplicației (zar + piesă, verde salvie/crem) în res/mipmap-*, referită din AndroidManifest.xml. Notă: Răzvan Builder generează singur manifestul și nu folosește resurse, deci acolo iconița implicită rămâne până la suportul de resurse.
+
+## 1.0.4
+- La final, cardul de rezultat anunță câștigătorul și punctele fiecărui jucător la toate jocurile pe puncte (Yahtzee, Farkle, Pig, Reversi, Go, Oware, Kalah, Puncte și cutii, SOS, cărți, bowling, golf etc.).
+
+## 1.0.5
+- Mod nou „Doi jucători, prin Bluetooth” (jocuri pe rând, nu cele în timp real): gazda alege jocul și varianta, oaspetele intră din lista de dispozitive asociate. Se trimit doar mutările (jocurile sunt deterministe din seed).
+- Permisiuni noi în manifest: BLUETOOTH, BLUETOOTH_ADMIN (până la Android 11) și BLUETOOTH_CONNECT. Răzvan Builder nu are încă permisiuni: acolo modul Bluetooth afișează o eroare, restul aplicației merge normal.
+- Limite: fără undo/revanșă/salvare în partidele Bluetooth; tabla nu se întoarce pentru oaspete; telefoanele trebuie asociate în prealabil din Setări; netestat pe telefoane reale.
+
+## 1.0.6
+- Joc nou, nr. 71: **Bucla (Slitherlink)**, în „Minte și abilitate”, variante 5×5, 7×7, 10×10. Puzzle cu soluție unică, generat din seed pe telefon.
+- Reguli pe doi: ambii caută aceeași buclă. Muchie corectă = +1 și mai muți; greșită = −1, apare ✕ și pierzi rândul. Câștigă cine are mai multe puncte când bucla e completă. Merge contra calculatorului (4 niveluri), față în față, pasând telefonul și prin Bluetooth.
+- Limite: puzzle-ul 10×10 se generează în ~1–3 secunde la start; netestat pe telefon; calculatorul „simte” bucla cu o probabilitate care crește cu nivelul (nu deduce logic).
