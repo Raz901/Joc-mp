@@ -36,6 +36,14 @@
 ## 1.0.7
 - Meniu: plăcuțe mult mai mici (3–4 pe rând pe telefon), fiecare cu o imagine reprezentativă a jocului (scena reală, după câteva mutări) și numele dedesubt.
 
+## 1.0.11
+- „Trasee feroviare” refăcut vizual după modelul trimis de tine: temă bleumarin cu ornamente aurii, panouri „Harta României — tabla de joc”, „Cărți de tren”, „Bilete de destinație”.
+- Harta pe pergament are pistă de scor numerotată pe margine (0–103) cu jetoane pentru fiecare jucător, legendă, titlu și etichete cu majuscule.
+- 8 culori de cărți (roșu, albastru, galben, verde, portocaliu, mov, negru, alb) cu vagoane ilustrate și locomotivă curcubeu; pachet de 110 cărți.
+- Bilete cu bordură crem, titlu, puncte și harta mică cu linia dintre orașe.
+- Păstrate: variantele „Drumuri normale / Puține drumuri / Multe drumuri”.
+- Limitări: nu a fost rulat pe telefon; partidele salvate din versiunile anterioare la acest joc pot să nu se mai reia. Fără nume sau siglă comerciale în aplicație.
+
 ## 1.0.10
 - „Trasee feroviare”: grafică nouă, aerisită — hartă cu aspect de pergament, relief umbrit, râuri (Dunăre, Mureș, Olt, Siret, Prut, Jiu), Marea Neagră cu valuri, etichete discrete pentru orașe.
 - Rutele sunt trenuri de vagoane cu ferestre, cu umbră; rutele duble sunt desenate paralel.

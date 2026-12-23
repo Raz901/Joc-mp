@@ -2,6 +2,9 @@ package ro.stanescus.duogames
 
 import kotlin.random.Random
 
+const val TR_NC = 8       // culori de cărți
+const val TR_LOCO = 8     // indexul locomotivei
+
 /** Harta României pentru „Trasee feroviare”: 33 de orașe la poziții geografice, rute simple și duble (în doi se poate ocupa una singură din două). */
 object TrMap {
     class R(val a: Int, val b: Int, val len: Int, val col: Int, val twin: Int)   // col: 0..4 culori, -1 gri; twin: indexul rutei paralele sau -1
@@ -79,10 +82,10 @@ class TrNet(val level: Int) {
         for ((i, k) in links.withIndex()) {
             val a = k[0]; val b = k[1]; val key = minOf(a, b) * 100L + maxOf(a, b); if (!seen.add(key)) continue
             val len = Math.round(TrMap.km(a, b) / 62.0).toInt().coerceIn(1, 5)
-            val c0 = (a * 3 + b * 5 + i) % 5
+            val c0 = (a * 3 + b * 5 + i) % TR_NC
             val gray = (a + b + i) % 4 == 0
             val col0 = if (gray) -1 else c0
-            if (k[2] == 1) { val t = l.size; l.add(TrMap.R(a, b, len, col0, t + 1)); l.add(TrMap.R(a, b, len, if (gray) c0 else (c0 + 2) % 5, t)) }
+            if (k[2] == 1) { val t = l.size; l.add(TrMap.R(a, b, len, col0, t + 1)); l.add(TrMap.R(a, b, len, if (gray) c0 else (c0 + 3) % TR_NC, t)) }
             else l.add(TrMap.R(a, b, len, col0, -1))
         }
         l
@@ -105,7 +108,7 @@ class TrNet(val level: Int) {
 }
 
 /**
- * Cărți: 0..4 culori (câte 14), 5 = locomotivă (12). 45 de vagoane fiecare. La start fiecare primește 3 bilete și păstrează cel puțin 2;
+ * Cărți: 8 culori (câte 12) și 14 locomotive. 45 de vagoane fiecare. La start fiecare primește 3 bilete și păstrează cel puțin 2;
  * mai târziu o acțiune de bilete oferă 3 și păstrezi cel puțin 1. Din două rute paralele se poate ocupa una singură.
  */
 class Trains(val seed: Long = 81L, val level: Int = 1) : TurnGame() {
@@ -117,7 +120,7 @@ class Trains(val seed: Long = 81L, val level: Int = 1) : TurnGame() {
     var deck = ArrayList<Int>()
     var discard = ArrayList<Int>()
     val face = IntArray(5) { -1 }
-    val hand = Array(2) { IntArray(6) }
+    val hand = Array(2) { IntArray(TR_NC + 1) }
     val tickets = arrayOf(ArrayList<Int>(), ArrayList<Int>())
     var ticketDeck = ArrayList<Int>()
     val owner = IntArray(nR) { -1 }
@@ -140,7 +143,7 @@ class Trains(val seed: Long = 81L, val level: Int = 1) : TurnGame() {
     val ticketSum = IntArray(2)
 
     init {
-        for (c in 0..4) repeat(14) { deck.add(c) }; repeat(12) { deck.add(5) }; rng.shuffle(deck)
+        for (c in 0 until TR_NC) repeat(12) { deck.add(c) }; repeat(14) { deck.add(TR_LOCO) }; rng.shuffle(deck)
         for (i in 0..4) face[i] = deck.removeAt(deck.size - 1)
         for (p in 0..1) repeat(4) { hand[p][deck.removeAt(deck.size - 1)]++ }
         val pool = ArrayList(net.ticketPool.indices.toList()); rng.shuffle(pool); ticketDeck = ArrayList(pool.take(30))
@@ -162,8 +165,8 @@ class Trains(val seed: Long = 81L, val level: Int = 1) : TurnGame() {
     }
 
     // ---- mutări: 0..4 carte vizibilă, 5 pachet, 90 bilete noi, 100 + r*5 + c = ocupă ruta r cu culoarea c, 1000 + mască = păstrează biletele din ofertă
-    fun claimMove(r: Int, c: Int) = 100 + r * 5 + c
-    fun canPay(p: Int, r: Int, c: Int): Boolean { val len = net.routes[r].len; return hand[p][c] + hand[p][5] >= len && hand[p][c] > 0 }
+    fun claimMove(r: Int, c: Int) = 100 + r * TR_NC + c
+    fun canPay(p: Int, r: Int, c: Int): Boolean { val len = net.routes[r].len; return hand[p][c] + hand[p][TR_LOCO] >= len && hand[p][c] > 0 }
     private fun cardsLeft() = deck.size + discard.size
     fun dist(a: Int, b: Int) = net.dist[a][b]
     fun hasDrawable(): Boolean = face.any { it >= 0 } || cardsLeft() > 0
@@ -173,13 +176,13 @@ class Trains(val seed: Long = 81L, val level: Int = 1) : TurnGame() {
         if (winner != ONGOING) return IntArray(0)
         val l = ArrayList<Int>(); val p = turn
         if (offer.isNotEmpty()) { for (mask in 1 until (1 shl offer.size)) if (Integer.bitCount(mask) >= offerMin) l.add(1000 + mask); return l.toIntArray() }
-        for (i in 0..4) if (face[i] >= 0 && !(drawn == 1 && face[i] == 5)) l.add(i)
+        for (i in 0..4) if (face[i] >= 0 && !(drawn == 1 && face[i] == TR_LOCO)) l.add(i)
         if (cardsLeft() > 0) l.add(5)
         if (drawn == 0) {
             if (ticketDeck.isNotEmpty()) l.add(90)
             for (r in 0 until nR) {
                 if (blocked(r)) continue; val rt = net.routes[r]; if (rt.len > trains[p]) continue
-                if (rt.col >= 0) { if (canPay(p, r, rt.col)) l.add(claimMove(r, rt.col)) } else for (c in 0..4) if (canPay(p, r, c)) l.add(claimMove(r, c))
+                if (rt.col >= 0) { if (canPay(p, r, rt.col)) l.add(claimMove(r, rt.col)) } else for (c in 0 until TR_NC) if (canPay(p, r, c)) l.add(claimMove(r, c))
             }
         }
         if (l.isEmpty()) l.add(PASS)
@@ -221,14 +224,14 @@ class Trains(val seed: Long = 81L, val level: Int = 1) : TurnGame() {
             m in 0..4 -> {
                 val c = face[m]; if (c < 0) return
                 hand[p][c]++; face[m] = draw()
-                if (c == 5 || drawn == 1 || !hasDrawable()) endTurn() else drawn = 1
+                if (c == TR_LOCO || drawn == 1 || !hasDrawable()) endTurn() else drawn = 1
             }
             m == 5 -> { val c = draw(); if (c >= 0) hand[p][c]++; if (drawn == 1 || !hasDrawable()) endTurn() else drawn = 1 }
             m == 90 -> { repeat(minOf(3, ticketDeck.size)) { offer.add(ticketDeck.removeAt(ticketDeck.size - 1)) }; offerMin = 1 }
             m in 100..999 -> {
-                val r = (m - 100) / 5; val c = (m - 100) % 5; val len = net.routes[r].len
+                val r = (m - 100) / TR_NC; val c = (m - 100) % TR_NC; val len = net.routes[r].len
                 val k = minOf(len, hand[p][c]); val loco = len - k
-                hand[p][c] -= k; hand[p][5] -= loco; repeat(k) { discard.add(c) }; repeat(loco) { discard.add(5) }
+                hand[p][c] -= k; hand[p][TR_LOCO] -= loco; repeat(k) { discard.add(c) }; repeat(loco) { discard.add(TR_LOCO) }
                 owner[r] = p; trains[p] -= len; rp[p] += TrMap.pts[len.coerceAtMost(5)]
                 endTurn()
             }
@@ -293,13 +296,13 @@ class Trains(val seed: Long = 81L, val level: Int = 1) : TurnGame() {
         if (r.nextDouble() < doubleArrayOf(0.4, 0.2, 0.08, 0.0)[lv]) return mv[r.nextInt(mv.size)]
         val tg = targets(p)
         var best = -1; var bs = -1.0
-        for (m in mv) if (m in 100..999) { val ri = (m - 100) / 5; val rt = net.routes[ri]
+        for (m in mv) if (m in 100..999) { val ri = (m - 100) / TR_NC; val rt = net.routes[ri]
             val s = TrMap.pts[rt.len.coerceAtMost(5)] + rt.len * 0.4 + (if (tg.contains(ri)) 6.0 else 0.0) + (if (trains[p] - rt.len < 0) -99 else 0) + r.nextDouble() * 0.5
             if (s > bs) { bs = s; best = m } }
         if (best >= 0 && (tg.isNotEmpty() || r.nextDouble() < 0.7 || trains[p] < 10)) return best
-        val want = HashSet<Int>(); for (ri in tg) { val c = net.routes[ri].col; if (c >= 0) want.add(c) else for (k in 0..4) want.add(k) }
+        val want = HashSet<Int>(); for (ri in tg) { val c = net.routes[ri].col; if (c >= 0) want.add(c) else for (k in 0 until TR_NC) want.add(k) }
         var pick = -1
-        for (i in 0..4) if (mv.contains(i) && face[i] >= 0 && (want.contains(face[i]) || (face[i] == 5 && drawn == 0 && lv >= 1))) { pick = i; break }
+        for (i in 0..4) if (mv.contains(i) && face[i] >= 0 && (want.contains(face[i]) || (face[i] == TR_LOCO && drawn == 0 && lv >= 1))) { pick = i; break }
         if (pick >= 0) return pick
         if (drawn == 0 && mv.contains(90) && tickets[p].all { ticketDone(p, it) } && trains[p] > 18) return 90
         return if (mv.contains(5)) 5 else mv.first { it in 0..4 || it == 90 || it in 100..999 }
