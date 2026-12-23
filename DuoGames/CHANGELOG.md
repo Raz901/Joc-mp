@@ -36,6 +36,14 @@
 ## 1.0.7
 - Meniu: plăcuțe mult mai mici (3–4 pe rând pe telefon), fiecare cu o imagine reprezentativă a jocului (scena reală, după câteva mutări) și numele dedesubt.
 
+## 1.0.10
+- „Trasee feroviare”: grafică nouă, aerisită — hartă cu aspect de pergament, relief umbrit, râuri (Dunăre, Mureș, Olt, Siret, Prut, Jiu), Marea Neagră cu valuri, etichete discrete pentru orașe.
+- Rutele sunt trenuri de vagoane cu ferestre, cu umbră; rutele duble sunt desenate paralel.
+- Cărți ilustrate cu tipuri diferite de vagoane (marfar, pasageri, cisternă, vagon de serviciu) și locomotivă, cu nume; piesele din mână au contor.
+- Bilete cu hartă mică și linia dintre orașe; panou nou de alegere a biletelor; antet cu informații pe jucător.
+- Setare nouă la joc: „Drumuri normale” / „Puține drumuri” (44 de rute, fără rute duble) / „Multe drumuri” (98 de rute, mai multe duble).
+- Limitări: nu a fost rulat pe telefon; partidele salvate din 1.0.8/1.0.9 la acest joc pot să nu se mai reia.
+
 ## 1.0.9
 - „Trasee feroviare” mult mai detaliat: hartă a României cu 33 de orașe la poziții geografice, contur de țară, Dunăre, Marea Neagră și Carpați.
 - 73 de rute (lungimi după distanța reală), dintre care mai multe duble: în doi jucători se poate ocupa o singură rută din pereche.

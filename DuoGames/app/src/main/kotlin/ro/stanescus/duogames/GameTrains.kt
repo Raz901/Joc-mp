@@ -20,44 +20,7 @@ object TrMap {
     val pos: List<Pair<Float, Float>> = cs.map { nx(it.lon) to ny(it.lat) }
     /** Orașe mari: capete de bilete. */
     val majors = setOf(0, 3, 4, 6, 7, 9, 12, 13, 15, 16, 18, 19, 23, 24, 28, 30, 31, 22, 11, 10, 5, 1)
-    private fun km(a: Int, b: Int): Double { val dx = (cs[a].lon - cs[b].lon) * 0.695 * 111.0; val dy = (cs[a].lat - cs[b].lat) * 111.0; return Math.sqrt(dx * dx + dy * dy) }
-    // legături: (a, b, dublă?)
-    private val links = listOf(
-        intArrayOf(0, 1, 1), intArrayOf(0, 3, 0), intArrayOf(1, 2, 0), intArrayOf(1, 4, 0), intArrayOf(1, 5, 0), intArrayOf(3, 4, 1), intArrayOf(3, 12, 0), intArrayOf(4, 5, 0), intArrayOf(4, 10, 0), intArrayOf(4, 11, 0),
-        intArrayOf(5, 6, 0), intArrayOf(5, 10, 0), intArrayOf(6, 7, 0), intArrayOf(6, 8, 0), intArrayOf(7, 8, 0), intArrayOf(7, 9, 0), intArrayOf(8, 9, 0), intArrayOf(8, 10, 0), intArrayOf(8, 17, 0), intArrayOf(9, 27, 0),
-        intArrayOf(27, 28, 0), intArrayOf(27, 26, 0), intArrayOf(28, 29, 1), intArrayOf(29, 26, 0), intArrayOf(29, 30, 0), intArrayOf(28, 30, 0), intArrayOf(30, 31, 0), intArrayOf(31, 32, 0), intArrayOf(31, 24, 1), intArrayOf(32, 24, 0),
-        intArrayOf(26, 18, 0), intArrayOf(26, 24, 0), intArrayOf(24, 18, 0), intArrayOf(24, 25, 0), intArrayOf(24, 19, 1), intArrayOf(24, 23, 0), intArrayOf(18, 16, 1), intArrayOf(16, 17, 0), intArrayOf(16, 15, 0), intArrayOf(16, 10, 0),
-        intArrayOf(16, 26, 0), intArrayOf(16, 27, 0), intArrayOf(17, 10, 0), intArrayOf(15, 14, 0), intArrayOf(15, 11, 0), intArrayOf(15, 20, 0), intArrayOf(11, 10, 0), intArrayOf(11, 14, 0), intArrayOf(14, 13, 0), intArrayOf(14, 12, 0),
-        intArrayOf(12, 13, 1), intArrayOf(20, 19, 0), intArrayOf(20, 21, 0), intArrayOf(19, 18, 0), intArrayOf(19, 23, 0), intArrayOf(21, 23, 0), intArrayOf(21, 22, 0), intArrayOf(22, 23, 0), intArrayOf(22, 13, 0), intArrayOf(21, 14, 0),
-        intArrayOf(25, 23, 0), intArrayOf(32, 29, 0), intArrayOf(32, 28, 0), intArrayOf(2, 5, 0), intArrayOf(3, 14, 0), intArrayOf(10, 15, 0)
-    )
-    val routes: List<R> = run {
-        val l = ArrayList<R>(); val seen = HashSet<Long>()
-        for ((i, k) in links.withIndex()) {
-            val a = k[0]; val b = k[1]; val key = minOf(a, b) * 100L + maxOf(a, b); if (!seen.add(key)) continue
-            val len = Math.round(km(a, b) / 62.0).toInt().coerceIn(1, 5)
-            val c0 = (a * 3 + b * 5 + i) % 5
-            val gray = (a + b + i) % 4 == 0
-            val col0 = if (gray) -1 else c0
-            if (k[2] == 1) { val t = l.size; l.add(R(a, b, len, col0, t + 1)); l.add(R(a, b, len, if (gray) c0 else (c0 + 2) % 5, t)) }
-            else l.add(R(a, b, len, col0, -1))
-        }
-        l
-    }
-    val pts = intArrayOf(0, 1, 2, 4, 7, 10)
-    val dist: Array<IntArray> by lazy {
-        val n = names.size; val d = Array(n) { IntArray(n) { 99 } }
-        for (i in 0 until n) d[i][i] = 0
-        for (r in routes) { d[r.a][r.b] = minOf(d[r.a][r.b], r.len); d[r.b][r.a] = d[r.a][r.b] }
-        for (k in 0 until n) for (i in 0 until n) for (j in 0 until n) if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j]
-        d
-    }
-    /** Toate perechile de orașe mari suficient de îndepărtate: (a, b, valoare). */
-    val ticketPool: List<IntArray> by lazy {
-        val l = ArrayList<IntArray>(); val n = names.size
-        for (i in 0 until n) for (j in i + 1 until n) if (i in majors && j in majors && dist[i][j] >= 8) l.add(intArrayOf(i, j, dist[i][j] + 2 + (dist[i][j] - 8) / 3))
-        l
-    }
+    internal fun km(a: Int, b: Int): Double { val dx = (cs[a].lon - cs[b].lon) * 0.695 * 111.0; val dy = (cs[a].lat - cs[b].lat) * 111.0; return Math.sqrt(dx * dx + dy * dy) }
     /** Conturul aproximativ al țării (lon, lat), în sensul acelor de ceasornic. */
     val outline: List<DoubleArray> = listOf(
         doubleArrayOf(21.0, 48.0), doubleArrayOf(22.3, 48.4), doubleArrayOf(23.5, 47.98), doubleArrayOf(24.6, 47.95), doubleArrayOf(25.5, 47.95), doubleArrayOf(26.3, 48.25), doubleArrayOf(26.9, 48.2), doubleArrayOf(27.4, 47.7),
@@ -70,16 +33,86 @@ object TrMap {
     val carpathians: List<DoubleArray> = listOf(doubleArrayOf(24.0, 47.7), doubleArrayOf(24.9, 47.5), doubleArrayOf(25.6, 47.2), doubleArrayOf(25.95, 46.7), doubleArrayOf(26.0, 46.0), doubleArrayOf(26.1, 45.6), doubleArrayOf(25.5, 45.4),
         doubleArrayOf(24.7, 45.55), doubleArrayOf(23.8, 45.5), doubleArrayOf(22.9, 45.4), doubleArrayOf(22.1, 45.3))
     val mountainsWest: List<DoubleArray> = listOf(doubleArrayOf(22.4, 46.6), doubleArrayOf(22.9, 46.4), doubleArrayOf(23.3, 46.4), doubleArrayOf(23.6, 46.3))
+
+  val pts = intArrayOf(0, 1, 2, 4, 7, 10)
+    private val cache = HashMap<Int, TrNet>()
+    /** Rețeaua de rute: 0 = puține drumuri, 1 = normal, 2 = multe drumuri. */
+    @Synchronized fun net(level: Int): TrNet = cache.getOrPut(level.coerceIn(0, 2)) { TrNet(level.coerceIn(0, 2)) }
+}
+
+/** O rețea de rute (variantă de densitate). */
+class TrNet(val level: Int) {
+    private val base = listOf(
+        intArrayOf(0, 1, 1), intArrayOf(0, 3, 0), intArrayOf(1, 2, 0), intArrayOf(1, 4, 0), intArrayOf(1, 5, 0), intArrayOf(3, 4, 1), intArrayOf(3, 12, 0), intArrayOf(4, 5, 0), intArrayOf(4, 10, 0), intArrayOf(4, 11, 0),
+        intArrayOf(5, 6, 0), intArrayOf(5, 10, 0), intArrayOf(6, 7, 0), intArrayOf(6, 8, 0), intArrayOf(7, 8, 0), intArrayOf(7, 9, 0), intArrayOf(8, 9, 0), intArrayOf(8, 10, 0), intArrayOf(8, 17, 0), intArrayOf(9, 27, 0),
+        intArrayOf(27, 28, 0), intArrayOf(27, 26, 0), intArrayOf(28, 29, 1), intArrayOf(29, 26, 0), intArrayOf(29, 30, 0), intArrayOf(28, 30, 0), intArrayOf(30, 31, 0), intArrayOf(31, 32, 0), intArrayOf(31, 24, 1), intArrayOf(32, 24, 0),
+        intArrayOf(26, 18, 0), intArrayOf(26, 24, 0), intArrayOf(24, 18, 0), intArrayOf(24, 25, 0), intArrayOf(24, 19, 1), intArrayOf(24, 23, 0), intArrayOf(18, 16, 1), intArrayOf(16, 17, 0), intArrayOf(16, 15, 0), intArrayOf(16, 10, 0),
+        intArrayOf(16, 26, 0), intArrayOf(16, 27, 0), intArrayOf(17, 10, 0), intArrayOf(15, 14, 0), intArrayOf(15, 11, 0), intArrayOf(15, 20, 0), intArrayOf(11, 10, 0), intArrayOf(11, 14, 0), intArrayOf(14, 13, 0), intArrayOf(14, 12, 0),
+        intArrayOf(12, 13, 1), intArrayOf(20, 19, 0), intArrayOf(20, 21, 0), intArrayOf(19, 18, 0), intArrayOf(19, 23, 0), intArrayOf(21, 23, 0), intArrayOf(21, 22, 0), intArrayOf(22, 23, 0), intArrayOf(22, 13, 0), intArrayOf(21, 14, 0),
+        intArrayOf(25, 23, 0), intArrayOf(32, 29, 0), intArrayOf(32, 28, 0), intArrayOf(2, 5, 0), intArrayOf(3, 14, 0), intArrayOf(10, 15, 0))
+    private val extra = listOf(intArrayOf(0, 2, 0), intArrayOf(3, 13, 0), intArrayOf(4, 14, 0), intArrayOf(5, 8, 0), intArrayOf(6, 9, 0), intArrayOf(7, 28, 0), intArrayOf(9, 26, 0), intArrayOf(15, 19, 0), intArrayOf(14, 22, 0),
+        intArrayOf(21, 19, 0), intArrayOf(27, 29, 0), intArrayOf(32, 25, 0), intArrayOf(17, 5, 0), intArrayOf(20, 24, 0), intArrayOf(12, 11, 0), intArrayOf(18, 27, 0))
+    private fun connected(ls: List<IntArray>, skip: Int, n: Int): Boolean {
+        val par = IntArray(n) { it }; fun f(x: Int): Int { var y = x; while (par[y] != y) y = par[y]; return y }
+        for ((i, k) in ls.withIndex()) if (i != skip) par[f(k[0])] = f(k[1])
+        val r = f(0); return (0 until n).all { f(it) == r }
+    }
+    private val links: List<IntArray> = run {
+        val n = TrMap.names.size
+        when (level) {
+            2 -> { val l = ArrayList<IntArray>(); for ((i, k) in (base + extra).withIndex()) l.add(intArrayOf(k[0], k[1], if (k[2] == 1 || (i % 4 == 1 && TrMap.km(k[0], k[1]) > 100)) 1 else 0)); l }
+            0 -> {
+                var l = base.map { intArrayOf(it[0], it[1], 0) }.toMutableList()
+                val orig = l.toList(); val order = orig.indices.sortedBy { (it * 37 + 11) % 61 }
+                val target = (base.size * 0.68).toInt()
+                for (idx in order) { if (l.size <= target) break; val cand = orig[idx]; val k = l.indexOf(cand); if (k < 0) continue
+                    val deg = IntArray(n); for (e in l) { deg[e[0]]++; deg[e[1]]++ }
+                    if (deg[cand[0]] <= 2 || deg[cand[1]] <= 2) continue
+                    if (connected(l, k, n)) l.removeAt(k) }
+                l
+            }
+            else -> base
+        }
+    }
+    val routes: List<TrMap.R> = run {
+        val l = ArrayList<TrMap.R>(); val seen = HashSet<Long>()
+        for ((i, k) in links.withIndex()) {
+            val a = k[0]; val b = k[1]; val key = minOf(a, b) * 100L + maxOf(a, b); if (!seen.add(key)) continue
+            val len = Math.round(TrMap.km(a, b) / 62.0).toInt().coerceIn(1, 5)
+            val c0 = (a * 3 + b * 5 + i) % 5
+            val gray = (a + b + i) % 4 == 0
+            val col0 = if (gray) -1 else c0
+            if (k[2] == 1) { val t = l.size; l.add(TrMap.R(a, b, len, col0, t + 1)); l.add(TrMap.R(a, b, len, if (gray) c0 else (c0 + 2) % 5, t)) }
+            else l.add(TrMap.R(a, b, len, col0, -1))
+        }
+        l
+    }
+    val dist: Array<IntArray> by lazy {
+        val n = TrMap.names.size; val d = Array(n) { IntArray(n) { 99 } }
+        for (i in 0 until n) d[i][i] = 0
+        for (r in routes) { d[r.a][r.b] = minOf(d[r.a][r.b], r.len); d[r.b][r.a] = d[r.a][r.b] }
+        for (k in 0 until n) for (i in 0 until n) for (j in 0 until n) if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j]
+        d
+    }
+    /** Perechi de orașe mari suficient de îndepărtate: (a, b, puncte). */
+    val ticketPool: List<IntArray> by lazy {
+        var th = 9; var l = ArrayList<IntArray>()
+        while (th >= 4) { l = ArrayList(); val n = TrMap.names.size
+            for (i in 0 until n) for (j in i + 1 until n) if (i in TrMap.majors && j in TrMap.majors && dist[i][j] >= th && dist[i][j] < 99) l.add(intArrayOf(i, j, dist[i][j] + 2 + maxOf(0, dist[i][j] - 8) / 3))
+            if (l.size >= 24) break; th-- }
+        l
+    }
 }
 
 /**
  * Cărți: 0..4 culori (câte 14), 5 = locomotivă (12). 45 de vagoane fiecare. La start fiecare primește 3 bilete și păstrează cel puțin 2;
  * mai târziu o acțiune de bilete oferă 3 și păstrezi cel puțin 1. Din două rute paralele se poate ocupa una singură.
  */
-class Trains(val seed: Long = 81L) : TurnGame() {
+class Trains(val seed: Long = 81L, val level: Int = 1) : TurnGame() {
+    val net = TrMap.net(level)
     override val id = "trasee"
     override val hidden get() = true
-    val nR = TrMap.routes.size
+    val nR = net.routes.size
     var rng = Rng(seed)
     var deck = ArrayList<Int>()
     var discard = ArrayList<Int>()
@@ -110,7 +143,7 @@ class Trains(val seed: Long = 81L) : TurnGame() {
         for (c in 0..4) repeat(14) { deck.add(c) }; repeat(12) { deck.add(5) }; rng.shuffle(deck)
         for (i in 0..4) face[i] = deck.removeAt(deck.size - 1)
         for (p in 0..1) repeat(4) { hand[p][deck.removeAt(deck.size - 1)]++ }
-        val pool = ArrayList(TrMap.ticketPool.indices.toList()); rng.shuffle(pool); ticketDeck = ArrayList(pool.take(30))
+        val pool = ArrayList(net.ticketPool.indices.toList()); rng.shuffle(pool); ticketDeck = ArrayList(pool.take(30))
         repeat(3) { offer.add(ticketDeck.removeAt(ticketDeck.size - 1)) }; offerMin = 2
         repeat(3) { init1.add(ticketDeck.removeAt(ticketDeck.size - 1)) }
     }
@@ -118,7 +151,7 @@ class Trains(val seed: Long = 81L) : TurnGame() {
     override fun scoreStrings(): Array<String>? = if (winner != ONGOING) arrayOf("${finalScore[0]}", "${finalScore[1]}") else arrayOf("${rp[0]}", "${rp[1]}")
 
     override fun copy(): TurnGame {
-        val g = Trains(1L)
+        val g = Trains(1L, level)
         g.rng = rng.copy(); g.deck = ArrayList(deck); g.discard = ArrayList(discard); face.copyInto(g.face)
         for (p in 0..1) { hand[p].copyInto(g.hand[p]); g.tickets[p].clear(); g.tickets[p].addAll(tickets[p]) }
         g.ticketDeck = ArrayList(ticketDeck); owner.copyInto(g.owner); trains.copyInto(g.trains); rp.copyInto(g.rp)
@@ -130,11 +163,11 @@ class Trains(val seed: Long = 81L) : TurnGame() {
 
     // ---- mutări: 0..4 carte vizibilă, 5 pachet, 90 bilete noi, 100 + r*5 + c = ocupă ruta r cu culoarea c, 1000 + mască = păstrează biletele din ofertă
     fun claimMove(r: Int, c: Int) = 100 + r * 5 + c
-    fun canPay(p: Int, r: Int, c: Int): Boolean { val len = TrMap.routes[r].len; return hand[p][c] + hand[p][5] >= len && hand[p][c] > 0 }
+    fun canPay(p: Int, r: Int, c: Int): Boolean { val len = net.routes[r].len; return hand[p][c] + hand[p][5] >= len && hand[p][c] > 0 }
     private fun cardsLeft() = deck.size + discard.size
-    fun dist(a: Int, b: Int) = TrMap.dist[a][b]
+    fun dist(a: Int, b: Int) = net.dist[a][b]
     fun hasDrawable(): Boolean = face.any { it >= 0 } || cardsLeft() > 0
-    fun blocked(r: Int): Boolean { val t = TrMap.routes[r].twin; return owner[r] >= 0 || (t >= 0 && owner[t] >= 0) }
+    fun blocked(r: Int): Boolean { val t = net.routes[r].twin; return owner[r] >= 0 || (t >= 0 && owner[t] >= 0) }
 
     override fun moves(): IntArray {
         if (winner != ONGOING) return IntArray(0)
@@ -145,7 +178,7 @@ class Trains(val seed: Long = 81L) : TurnGame() {
         if (drawn == 0) {
             if (ticketDeck.isNotEmpty()) l.add(90)
             for (r in 0 until nR) {
-                if (blocked(r)) continue; val rt = TrMap.routes[r]; if (rt.len > trains[p]) continue
+                if (blocked(r)) continue; val rt = net.routes[r]; if (rt.len > trains[p]) continue
                 if (rt.col >= 0) { if (canPay(p, r, rt.col)) l.add(claimMove(r, rt.col)) } else for (c in 0..4) if (canPay(p, r, c)) l.add(claimMove(r, c))
             }
         }
@@ -193,7 +226,7 @@ class Trains(val seed: Long = 81L) : TurnGame() {
             m == 5 -> { val c = draw(); if (c >= 0) hand[p][c]++; if (drawn == 1 || !hasDrawable()) endTurn() else drawn = 1 }
             m == 90 -> { repeat(minOf(3, ticketDeck.size)) { offer.add(ticketDeck.removeAt(ticketDeck.size - 1)) }; offerMin = 1 }
             m in 100..999 -> {
-                val r = (m - 100) / 5; val c = (m - 100) % 5; val len = TrMap.routes[r].len
+                val r = (m - 100) / 5; val c = (m - 100) % 5; val len = net.routes[r].len
                 val k = minOf(len, hand[p][c]); val loco = len - k
                 hand[p][c] -= k; hand[p][5] -= loco; repeat(k) { discard.add(c) }; repeat(loco) { discard.add(5) }
                 owner[r] = p; trains[p] -= len; rp[p] += TrMap.pts[len.coerceAtMost(5)]
@@ -206,21 +239,21 @@ class Trains(val seed: Long = 81L) : TurnGame() {
     fun connected(p: Int, a: Int, b: Int): Boolean {
         val par = IntArray(TrMap.names.size) { it }
         fun f(x: Int): Int { var y = x; while (par[y] != y) y = par[y]; return y }
-        for (r in 0 until nR) if (owner[r] == p) par[f(TrMap.routes[r].a)] = f(TrMap.routes[r].b)
+        for (r in 0 until nR) if (owner[r] == p) par[f(net.routes[r].a)] = f(net.routes[r].b)
         return f(a) == f(b)
     }
-    fun ticketDone(p: Int, t: Int): Boolean { val tk = TrMap.ticketPool[t]; return connected(p, tk[0], tk[1]) }
+    fun ticketDone(p: Int, t: Int): Boolean { val tk = net.ticketPool[t]; return connected(p, tk[0], tk[1]) }
     fun longest(p: Int): Int {
         val used = BooleanArray(nR); var best = 0; var nodes = 0
         fun dfs(v: Int, acc: Int) {
             if (acc > best) best = acc
             if (++nodes > 400000) return
-            for (r in 0 until nR) if (owner[r] == p && !used[r]) { val rt = TrMap.routes[r]; val w = if (rt.a == v) rt.b else if (rt.b == v) rt.a else -1; if (w >= 0) { used[r] = true; dfs(w, acc + rt.len); used[r] = false } }
+            for (r in 0 until nR) if (owner[r] == p && !used[r]) { val rt = net.routes[r]; val w = if (rt.a == v) rt.b else if (rt.b == v) rt.a else -1; if (w >= 0) { used[r] = true; dfs(w, acc + rt.len); used[r] = false } }
         }
         for (v in TrMap.names.indices) dfs(v, 0)
         return best
     }
-    fun ticketPoints(p: Int): Int = tickets[p].sumOf { if (ticketDone(p, it)) TrMap.ticketPool[it][2] else -TrMap.ticketPool[it][2] }
+    fun ticketPoints(p: Int): Int = tickets[p].sumOf { if (ticketDone(p, it)) net.ticketPool[it][2] else -net.ticketPool[it][2] }
 
     private fun finish() {
         val l0 = longest(0); val l1 = longest(1); val mx = maxOf(l0, l1)
@@ -233,16 +266,16 @@ class Trains(val seed: Long = 81L) : TurnGame() {
     // ---- adversarul calculator
     /** Costul (în vagoane) rămas ca să legi biletul t pentru p: rutele proprii costă 0, ale adversarului sunt blocate. */
     private fun pathInfo(p: Int, t: Int, out: HashSet<Int>?): Int {
-        val n = TrMap.names.size; val tk = TrMap.ticketPool[t]; val d = IntArray(n) { 999 }; val from = IntArray(n) { -1 }; val done = BooleanArray(n); d[tk[0]] = 0
+        val n = TrMap.names.size; val tk = net.ticketPool[t]; val d = IntArray(n) { 999 }; val from = IntArray(n) { -1 }; val done = BooleanArray(n); d[tk[0]] = 0
         repeat(n) {
             var u = -1; for (i in 0 until n) if (!done[i] && (u < 0 || d[i] < d[u])) u = i
             if (u < 0 || d[u] >= 999) return@repeat; done[u] = true
-            for (r in 0 until nR) { val rt = TrMap.routes[r]; val v = if (rt.a == u) rt.b else if (rt.b == u) rt.a else continue
+            for (r in 0 until nR) { val rt = net.routes[r]; val v = if (rt.a == u) rt.b else if (rt.b == u) rt.a else continue
                 if (owner[r] == 1 - p || (owner[r] < 0 && blocked(r))) continue; val w = if (owner[r] == p) 0 else rt.len
                 if (d[u] + w < d[v]) { d[v] = d[u] + w; from[v] = r } }
         }
         val total = d[tk[1]]; if (total >= 999) return 999
-        if (out != null) { var v = tk[1]; while (v != tk[0]) { val r = from[v]; if (r < 0) break; if (owner[r] < 0) out.add(r); val rt = TrMap.routes[r]; v = if (rt.a == v) rt.b else rt.a } }
+        if (out != null) { var v = tk[1]; while (v != tk[0]) { val r = from[v]; if (r < 0) break; if (owner[r] < 0) out.add(r); val rt = net.routes[r]; v = if (rt.a == v) rt.b else rt.a } }
         return total
     }
     private fun targets(p: Int): Set<Int> { val out = HashSet<Int>(); for (t in tickets[p]) if (!ticketDone(p, t)) pathInfo(p, t, out); return out }
@@ -251,7 +284,7 @@ class Trains(val seed: Long = 81L) : TurnGame() {
         val mv = legal(); if (mv.size == 1) return mv[0]
         val p = turn; val lv = level.coerceIn(0, 3)
         if (offer.isNotEmpty()) {
-            val sc = offer.map { TrMap.ticketPool[it][2] - pathInfo(p, it, null) * (if (lv >= 2) 1.0 else 0.6) }
+            val sc = offer.map { net.ticketPool[it][2] - pathInfo(p, it, null) * (if (lv >= 2) 1.0 else 0.6) }
             val idx = offer.indices.sortedByDescending { sc[it] }
             var mask = 0; var kept = 0; var budget = trains[p].toDouble()
             for (i in idx) { val cost = pathInfo(p, offer[i], null); if (kept < offerMin || (sc[i] > 1 && cost <= budget * 0.5 && lv >= 1)) { mask = mask or (1 shl i); kept++; budget -= cost * 0.7 } }
@@ -260,11 +293,11 @@ class Trains(val seed: Long = 81L) : TurnGame() {
         if (r.nextDouble() < doubleArrayOf(0.4, 0.2, 0.08, 0.0)[lv]) return mv[r.nextInt(mv.size)]
         val tg = targets(p)
         var best = -1; var bs = -1.0
-        for (m in mv) if (m in 100..999) { val ri = (m - 100) / 5; val rt = TrMap.routes[ri]
+        for (m in mv) if (m in 100..999) { val ri = (m - 100) / 5; val rt = net.routes[ri]
             val s = TrMap.pts[rt.len.coerceAtMost(5)] + rt.len * 0.4 + (if (tg.contains(ri)) 6.0 else 0.0) + (if (trains[p] - rt.len < 0) -99 else 0) + r.nextDouble() * 0.5
             if (s > bs) { bs = s; best = m } }
         if (best >= 0 && (tg.isNotEmpty() || r.nextDouble() < 0.7 || trains[p] < 10)) return best
-        val want = HashSet<Int>(); for (ri in tg) { val c = TrMap.routes[ri].col; if (c >= 0) want.add(c) else for (k in 0..4) want.add(k) }
+        val want = HashSet<Int>(); for (ri in tg) { val c = net.routes[ri].col; if (c >= 0) want.add(c) else for (k in 0..4) want.add(k) }
         var pick = -1
         for (i in 0..4) if (mv.contains(i) && face[i] >= 0 && (want.contains(face[i]) || (face[i] == 5 && drawn == 0 && lv >= 1))) { pick = i; break }
         if (pick >= 0) return pick
