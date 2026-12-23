@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Art.res = resources; Art.pkg = packageName
         val st = AppHolder.state ?: AppState(Storage(applicationContext), Sfx()).also { AppHolder.state = it }
         st.sfx.enabled = st.settings.sound
         app = st

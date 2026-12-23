@@ -49,6 +49,7 @@ sealed class Op {
     object Pop : Op()
     class Clip(val x: Float, val y: Float, val w: Float, val h: Float) : Op()
     object Unclip : Op()
+    class Img(val name: String, val x: Float, val y: Float, val w: Float, val h: Float, val a: Float) : Op()   // imagine din resurse (drawable/<name>)
 }
 
 /** Descriere hartă de atingere (ID pentru zonă). */
@@ -70,6 +71,7 @@ class Scene {
     fun pop() { ops.add(Op.Pop) }
     fun clip(x: Float, y: Float, w: Float, h: Float) { ops.add(Op.Clip(x, y, w, h)) }
     fun unclip() { ops.add(Op.Unclip) }
+    fun image(name: String, x: Float, y: Float, w: Float, h: Float, a: Float = 1f) { ops.add(Op.Img(name, x, y, w, h, a)) }
 
     /** Umbră moale: straturi concentrice cu alfa mic (fără blur nativ). */
     fun softShadowRect(x: Float, y: Float, w: Float, h: Float, r: Float, spread: Float, alpha: Float = 0.22f, dy: Float = 0f, dx: Float = 0f) {

@@ -2,6 +2,7 @@ package ro.stanescus.duogames
 
 import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 
 /** Trasee feroviare: tablă de joc cu hartă pe pergament și pistă de scor, cărți ilustrate, bilete de destinație. */
@@ -87,17 +88,11 @@ class TrainsView(ctx: Ctx) : GameView(ctx) {
         s.circle(x + w * 0.2f, y + h * 0.9f, h * 0.12f, col); s.circle(x + w * 0.8f, y + h * 0.9f, h * 0.12f, col)
     }
     private fun cardFace(s: Scene, x: Float, y: Float, w: Float, h: Float, c: Int, dim: Boolean = false, label: Boolean = true) {
-        s.softShadowRect(x, y, w, h, h * 0.12f, h * 0.05f, 0.4f, h * 0.03f)
-        s.rect(x, y, w, h, C.hex(0xF8F6EE), h * 0.12f, C.alpha(C.BLACK, 0.4f), 1f)
-        val bx = x + w * 0.06f; val by = y + h * 0.045f; val bw = w * 0.88f; val bh = h * 0.91f
-        if (c == TR_LOCO) s.rect(bx, by, bw, bh, Fill.Lin(bx, by, bx + bw, by + bh, intArrayOf(C.hex(0xFF7A7A), C.hex(0xFFC857), C.hex(0x7BE08A), C.hex(0x66B7FF), C.hex(0xB48CFF))), h * 0.09f)
-        else s.rect(bx, by, bw, bh, Fill.Lin(bx, by, bx, by + bh, intArrayOf(C.light(cardCol[c], 0.35f), C.light(cardCol[c], 0.1f))), h * 0.09f)
-        if (c == TR_LOCO) loco(s, x + w / 2, y + h * 0.42f, w * 0.62f, C.alpha(C.WHITE, 0.97f))
-        else railcar(s, c, x + w * 0.14f, y + h * 0.22f, w * 0.72f, if (c == 7) C.hex(0x7C7A72) else C.dark(cardCol[c], 0.45f))
-        if (label) { val t = cardName[c]; val fs = min(w * 0.16f, w * 0.86f / (t.length * 0.62f))
-            s.rect(bx + bw * 0.05f, y + h * 0.7f, bw * 0.9f, h * 0.2f, C.alpha(C.hex(0xFBF9F2), 0.93f), h * 0.05f)
-            s.text(t, x + w / 2, y + h * 0.7f + h * 0.2f * 0.68f, fs, C.hex(0x23262B), 1, true) }
-        if (dim) s.rect(x, y, w, h, C.alpha(navy, 0.62f), h * 0.12f)
+        val ar = 0.69f; var dw = w; var dh = w / ar; if (dh > h) { dh = h; dw = h * ar }
+        val dx = x + (w - dw) / 2; val dy = y + (h - dh) / 2
+        s.softShadowRect(dx, dy, dw, dh, dh * 0.07f, dh * 0.04f, 0.4f, dh * 0.025f)
+        s.image("trcard$c", dx, dy, dw, dh)
+        if (dim) s.rect(dx, dy, dw, dh, C.alpha(navy, 0.62f), dh * 0.07f)
     }
     private fun miniMap(s: Scene, x: Float, y: Float, w: Float, h: Float, a: Int, b: Int, done: Boolean) {
         val ol = TrMap.outline; val xy = FloatArray(ol.size * 2)
@@ -108,13 +103,18 @@ class TrainsView(ctx: Ctx) : GameView(ctx) {
         s.line(x1, y1, x2, y2, lc, w * 0.035f); s.circle(x1, y1, w * 0.055f, lc, C.WHITE, 1f); s.circle(x2, y2, w * 0.055f, lc, C.WHITE, 1f)
     }
     private fun ticket(s: Scene, x: Float, y: Float, w: Float, h: Float, t: IntArray, done: Boolean, bg: Int) {
-        s.softShadowRect(x, y, w, h, h * 0.1f, h * 0.05f, 0.4f, h * 0.03f)
-        s.rect(x, y, w, h, Fill.Lin(0f, y, 0f, y + h, intArrayOf(C.hex(0xFBF2D8), C.hex(0xEAD9AA))), h * 0.1f, if (done) C.hex(0x2F9A48) else C.hex(0xB69A58), if (done) 2.5f else 1.2f)
-        s.circle(x, y + h * 0.5f, h * 0.09f, bg); s.circle(x + w, y + h * 0.5f, h * 0.09f, bg)
-        val fs = h * 0.15f
-        s.text(TrMap.names[t[0]] + " — " + TrMap.names[t[1]], x + w / 2, y + h * 0.2f, min(fs, w * 0.88f / ((TrMap.names[t[0]].length + TrMap.names[t[1]].length + 3) * 0.55f)), brown, 1, true)
-        s.text("${t[2]} PCT", x + w / 2, y + h * 0.36f, fs * 0.95f, if (done) C.hex(0x2F9A48) else C.hex(0xA3452B), 1, true)
-        val mmH = h * 0.52f; val mmW = min(w * 0.6f, mmH * 1.25f); miniMap(s, x + (w - mmW) / 2, y + h * 0.42f, mmW, mmH, t[0], t[1], done)
+        val ar = 564f / 432f; var dw = w; var dh = w / ar; if (dh > h) { dh = h; dw = h * ar }
+        val dx = x + (w - dw) / 2; val dy = y + (h - dh) / 2; val k = dw / 564f
+        s.softShadowRect(dx + 6 * k, dy + 8 * k, dw - 12 * k, dh - 16 * k, dh * 0.08f, dh * 0.04f, 0.4f, dh * 0.03f)
+        s.image("trticket", dx, dy, dw, dh)
+        val title = TrMap.names[t[0]].uppercase() + " — " + TrMap.names[t[1]].uppercase() + " | " + t[2] + " PCT"
+        s.text(title, dx + dw * 0.5f, dy + dh * 0.19f, min(30f * k, 424f * k / (title.length * 0.6f)), C.hex(0x2A2118), 1, true)
+        fun pt(i: Int): Pair<Float, Float> { val lon = 20.1 + TrMap.pos[i].first * 9.8; val lat = 48.35 - TrMap.pos[i].second * 4.75
+            return Pair(dx + (93f + ((lon - 20.26) / 9.43 * 377).toFloat()) * k, dy + (115f + ((48.27 - lat) / 4.65 * 263).toFloat()) * k) }
+        val p1 = pt(t[0]); val p2 = pt(t[1]); val lc = if (done) C.hex(0x2F8A48) else C.hex(0x2D5F8A)
+        s.line(p1.first, p1.second, p2.first, p2.second, C.hex(0x1B2A3A), 9f * k); s.line(p1.first, p1.second, p2.first, p2.second, lc, 6f * k)
+        for (p in listOf(p1, p2)) { s.circle(p.first, p.second, 14f * k, C.hex(0xF6E7C8), C.hex(0x6B3A1E), 2f * k); s.circle(p.first, p.second, 9f * k, C.hex(0xA8481F)) }
+        if (done) { s.circle(dx + dw * 0.88f, dy + dh * 0.3f, 22f * k, C.hex(0x2F8A48), C.WHITE, 2f * k); s.text("✓", dx + dw * 0.88f, dy + dh * 0.3f + 9f * k, 28f * k, C.WHITE, 1, true) }
     }
 
     override fun draw(s: Scene) {
@@ -251,8 +251,8 @@ class TrainsView(ctx: Ctx) : GameView(ctx) {
         if (gm.winner != ONGOING) s.text("Trasee ${gm.rp[0]}/${gm.rp[1]}  •  bilete ${gm.ticketSum[0]}/${gm.ticketSum[1]}  •  drum lung ${gm.bonus[0]}/${gm.bonus[1]}", W / 2, hintY + fsH * 1.5f, fsH * 0.9f, C.alpha(C.WHITE, 0.8f), 1, false)
         // ---- panoul de cărți
         val cpY = hintY + H * 0.012f; val gap = pw * 0.012f; val cpPad = pw * 0.03f; val inner = pw - 2 * cpPad
-        val cw = (inner - gap * 6) / 7; val chh = min(cw * 1.35f, H * 0.085f)
-        val hw = (inner - gap * 8) / 9; val hhh = min(hw * 1.4f, chh * 0.9f)
+        val cw = (inner - gap * 6) / 7; val chh = min(cw * 1.45f, H * 0.095f)
+        val hw = (inner - gap * 8) / 9; val hhh = min(hw * 1.45f, chh * 0.85f)
         val cpH = titleH + chh + gap * 1.5f + hhh + W * 0.035f
         panel(s, pad, cpY, pw, cpH, "CĂRȚI DE TREN")
         val y0 = cpY + titleH + 2f; var x = pad + cpPad
@@ -278,7 +278,7 @@ class TrainsView(ctx: Ctx) : GameView(ctx) {
         // ---- bilete
         val tpY = cpY + cpH + H * 0.01f
         val tpAvail = H - 0.012f * H - tpY
-        val tkW = (inner - gap) / 2; val tkH = tkW * 0.5f
+        val tkW0 = (inner - gap) / 2; val avail1 = tpAvail - titleH - gap * 2 - W * 0.03f; val tkH = min(tkW0 / (564f / 432f), max(avail1, W * 0.12f)); val tkW = tkW0
         val tl = gm.tickets[who]; val order = tl.sortedBy { gm.ticketDone(who, it) }
         val piecesH = min(H * 0.065f, W * 0.15f)
         val rowsFit = ((tpAvail - titleH - piecesH - H * 0.03f - W * 0.03f) / (tkH + gap)).toInt().coerceAtLeast(1)

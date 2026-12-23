@@ -36,6 +36,11 @@
 ## 1.0.7
 - Meniu: plăcuțe mult mai mici (3–4 pe rând pe telefon), fiecare cu o imagine reprezentativă a jocului (scena reală, după câteva mutări) și numele dedesubt.
 
+## 1.0.12
+- „Trasee feroviare” folosește acum grafica ta: cele 9 cărți (roșu, albastru, galben, verde, portocaliu, mov, negru, alb, locomotivă) și biletul de destinație (șablon curățat de text și de linie; orașele, punctele și linia se desenează în joc).
+- Imaginile sunt în `app/src/main/res/drawable-nodpi/` (trcard0–8.png, trticket.png); sunt încărcate la cerere.
+- Harta, pista de scor și piesele rămân desenate în cod, pentru că rutele, orașele și vagoanele se schimbă în timpul jocului. Dacă trimiți harta fără rute și piesele separate, le pot folosi și pe ele.
+
 ## 1.0.11
 - „Trasee feroviare” refăcut vizual după modelul trimis de tine: temă bleumarin cu ornamente aurii, panouri „Harta României — tabla de joc”, „Cărți de tren”, „Bilete de destinație”.
 - Harta pe pergament are pistă de scor numerotată pe margine (0–103) cu jetoane pentru fiecare jucător, legendă, titlu și etichete cu majuscule.

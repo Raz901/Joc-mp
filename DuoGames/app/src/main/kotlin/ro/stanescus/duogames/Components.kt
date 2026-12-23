@@ -116,6 +116,7 @@ fun DrawScope.renderScene(ops: List<Op>, paint: android.graphics.Paint) {
         Op.Pop -> cv.restore()
         is Op.Clip -> { cv.save(); cv.clipRect(o.x, o.y, o.x + o.w, o.y + o.h) }
         Op.Unclip -> cv.restore()
+        is Op.Img -> { val b = Art.get(o.name); if (b != null) { paint.isFilterBitmap = true; paint.alpha = (o.a * 255).toInt().coerceIn(0, 255); cv.nativeCanvas.drawBitmap(b, null, android.graphics.RectF(o.x, o.y, o.x + o.w, o.y + o.h), paint); paint.alpha = 255 } }
     }
 }
 
