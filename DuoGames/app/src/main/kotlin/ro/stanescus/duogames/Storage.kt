@@ -10,6 +10,12 @@ class Storage(context: Context) {
     fun settings(): Settings = Settings.decode(sp.getString("settings", null))
     fun saveSettings(s: Settings) { sp.edit().putString("settings", s.encode()).apply() }
 
+    fun onlineId(): String { var v = sp.getString("on_id", null); if (v.isNullOrEmpty()) { v = randomOnlineId(); sp.edit().putString("on_id", v).apply() }; return v }
+    fun onlineName(): String = sp.getString("on_name", null) ?: ""
+    fun setOnlineName(n: String) { sp.edit().putString("on_name", n).apply() }
+    fun onlineOn(): Boolean = sp.getBoolean("on_on", false)
+    fun setOnlineOn(v: Boolean) { sp.edit().putBoolean("on_on", v).apply() }
+
     fun favorites(): Set<String> = (sp.getString("fav", "") ?: "").split(",").filter { it.isNotEmpty() }.toSet()
     fun setFavorites(f: Set<String>) { sp.edit().putString("fav", f.joinToString(",")).apply() }
 

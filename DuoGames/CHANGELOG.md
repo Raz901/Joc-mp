@@ -68,3 +68,9 @@
 ## 1.0.8
 - Joc nou, nr. 72: **Trasee feroviare** (Strategie): joc original de tip construit rute, pe harta României (17 orașe, 33 de rute). Tragi cărți de vagoane (5 culori + locomotivă ★ joker) sau ocupi rute plătind cu cărți; bilete cu două orașe de legat (+/− puncte); ultima rundă când cuiva îi rămân ≤2 vagoane; bonus 10 pentru cel mai lung traseu. Contra calculatorului (4 niveluri), pasând telefonul și prin Bluetooth (cărțile sunt ascunse).
 - Nu folosește numele, harta sau grafica jocului comercial „Ticket to Ride” (protejate), ci o hartă și reguli simplificate proprii.
+
+## 1.0.13
+- Online prin internet: ecranul „Online” (buton în meniu) arată jucătorii conectați și dacă sunt liberi sau într-un joc.
+- Invitații la orice joc pentru doi (cu variantă): alegi jucătorul și jocul, el primește „Acceptă/Refuză”; ambii joacă pe telefonul lor.
+- Mod nou „Online” și în fereastra de pornire a fiecărui joc.
+- Permisiune nouă: INTERNET (doar pentru modul Online). Serverul (Cloudflare Worker) trebuie publicat separat; fără el modul Online nu se conectează.

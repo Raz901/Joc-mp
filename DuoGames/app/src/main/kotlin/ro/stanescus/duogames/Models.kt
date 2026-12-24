@@ -69,4 +69,4 @@ class HistoryItem(val time: Long, val id: String, val mode: Int, val level: Int,
 }
 
 object Levels { val names = listOf("Începător", "Mediu", "Avansat", "Expert") }
-object Modes { val names = listOf("Contra calculatorului", "Doi jucători, față în față", "Doi jucători, pasând telefonul", "Doi jucători, prin Bluetooth") }
+object Modes { val names = listOf("Contra calculatorului", "Doi jucători, față în față", "Doi jucători, pasând telefonul", "Doi jucători, prin Bluetooth", "Doi jucători, online (internet)") }

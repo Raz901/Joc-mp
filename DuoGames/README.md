@@ -1,9 +1,9 @@
-# DUO Games 1.0.12
+# DUO Games 1.0.13
 
 Pachet Android (Kotlin 2.0.21 + Jetpack Compose 1.7.5 + Material3 1.3.1 + Activity Compose 1.9.3), pregătit pentru compilare locală în **Răzvan Builder Offline v0.3.0**.
 
 - `applicationId` / pachet: `ro.stanescus.duogames` (literal în `app/build.gradle.kts`, la fel în `package`)
-- SDK 35, minSdk 28 (Android 9), JVM 1.8, versionCode 1, versionName 1.0.12
+- SDK 35, minSdk 28 (Android 9), JVM 1.8, versionCode 1, versionName 1.0.13
 - Fără dependențe suplimentare, fără permisiuni, fără resurse XML/assets, fără AAR/SO, un singur modul, doar Kotlin
 - Pentru Android Studio manifestul este inclus; Răzvan Builder îl generează singur și îl poate ignora
 

@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
         app = st
         val bt = st.bt ?: BtController(applicationContext).also { st.attachBt(it) }
         bt.askPermission = { if (Build.VERSION.SDK_INT >= 31) btPerm.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT)) else bt.permResult(true) }
+        if (st.onlineOn && st.hub?.running != true) st.setOnline(true)
         setContent { AppRoot(st) }
     }
 

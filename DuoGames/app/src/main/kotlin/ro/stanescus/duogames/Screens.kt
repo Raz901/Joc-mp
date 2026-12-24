@@ -87,7 +87,9 @@ fun AppRoot(app: AppState) {
                     Screen.PLAY -> PlayScreen(app, dark)
                     Screen.STATS -> StatsScreen(app)
                     Screen.SETTINGS -> SettingsScreen(app)
+                    Screen.ONLINE -> OnlineScreen(app)
                 }
+                OnlineOverlays(app)
                 val e = app.setup
                 if (e != null) SetupDialog(app, e)
             }
@@ -116,6 +118,7 @@ fun MenuScreen(app: AppState) {
                     Text("DUO Games", color = cs.primary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text("${Registry.all.size} de jocuri pentru doi · fără internet", color = cs.onSurfaceVariant, fontSize = 13.sp)
                 }
+                Pill(if (app.onlineOn && app.hubRev.intValue >= 0 && app.hub?.connected == true) "● Online" else "Online", app.onlineOn, { app.onlineGame = null; app.screen = Screen.ONLINE })
                 IconBtn(Glyph.STATS, { app.screen = Screen.STATS })
                 IconBtn(Glyph.SETTINGS, { app.screen = Screen.SETTINGS })
             }
@@ -183,7 +186,7 @@ fun MenuScreen(app: AppState) {
 @Composable
 fun SetupDialog(app: AppState, e: Entry) {
     val cs = MaterialTheme.colorScheme
-    val modes = remember(e) { ArrayList<Int>().also { it.add(0); if (!e.hidden) it.add(1); if (!e.realtime) it.add(2); if (!e.realtime && app.bt != null) it.add(3) } }
+    val modes = remember(e) { ArrayList<Int>().also { it.add(0); if (!e.hidden) it.add(1); if (!e.realtime) it.add(2); if (!e.realtime && app.bt != null) it.add(3); if (!e.realtime) it.add(4) } }
     var showBt by remember(e) { mutableStateOf(false) }
     var mode by remember(e) { mutableIntStateOf(if (modes.contains(app.lastMode)) app.lastMode else 0) }
     var level by remember(e) { mutableIntStateOf(app.settings.level) }
@@ -202,6 +205,7 @@ fun SetupDialog(app: AppState, e: Entry) {
                 Label("Mod de joc")
                 for (m in modes) { Pill(Modes.names[m], mode == m, { mode = m }, Modifier.fillMaxWidth().padding(vertical = 2.dp)) }
                 if (e.hidden) Text("Joc cu informații ascunse: nu se joacă față în față.", color = cs.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                if (mode == 4) Text("Prin internet: alegi jocul, apoi inviți un jucător care e online (ecranul Online). Fiecare joacă pe telefonul lui.", color = cs.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 if (mode == 3) Text("Doi telefoane, prin Bluetooth: tu alegi jocul și varianta, prietenul intră din lista de dispozitive asociate.", color = cs.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 if (mode == 0) {
                     Label("Dificultate")
@@ -213,7 +217,7 @@ fun SetupDialog(app: AppState, e: Entry) {
                     Label("Variantă")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (v in e.variants) Pill(v, variant == v, { variant = v }) }
                 }
-                Label(if (mode == 0 || mode == 3) "Numele tău" else "Numele jucătorilor")
+                Label(if (mode == 0 || mode == 3 || mode == 4) "Numele tău" else "Numele jucătorilor")
                 OutlinedTextField(n0, { n0 = it.take(14) }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(if (mode == 0) "Jucător" else "Jucător 1") }, shape = RoundedCornerShape(16.dp))
                 if (mode == 1 || mode == 2) { Spacer(Modifier.height(6.dp)); OutlinedTextField(n1, { n1 = it.take(14) }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text("Jucător 2") }, shape = RoundedCornerShape(16.dp)) }
                 if (e.realtime) Text(if (mode == 1) "Fiecare joacă pe jumătatea lui de ecran, cu degetul." else "Tu joci în partea de jos a ecranului.", color = cs.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
@@ -223,8 +227,8 @@ fun SetupDialog(app: AppState, e: Entry) {
             Button(onClick = {
                 val a = n0.trim().ifEmpty { "Jucător 1" }; val b = if (mode == 0) "Calculator" else n1.trim().ifEmpty { "Jucător 2" }
                 app.updateSettings { name0 = a; if (mode == 1 || mode == 2) name1 = b; this.level = level }
-                if (mode == 3) showBt = true else { app.setup = null; app.start(e, variant, mode, level, a, b) }
-            }) { Text(if (mode == 3) "Bluetooth…" else "Începe") }
+                if (mode == 4) { app.onlineGame = e.id; app.onlineVariant = variant; app.setup = null; app.screen = Screen.ONLINE } else if (mode == 3) showBt = true else { app.setup = null; app.start(e, variant, mode, level, a, b) }
+            }) { Text(if (mode == 3) "Bluetooth…" else if (mode == 4) "Online…" else "Începe") }
         },
         dismissButton = { TextButton(onClick = { app.setup = null }) { Text("Anulează") } }
     )

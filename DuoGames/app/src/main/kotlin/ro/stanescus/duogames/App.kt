@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 
 const val APP_VERSION = "1.0.0"
 
-enum class Screen { MENU, PLAY, STATS, SETTINGS }
+enum class Screen { MENU, PLAY, STATS, SETTINGS, ONLINE }
 
 /** Starea aplicației. Obiectul supraviețuiește recreării activității (rotire/pliere) prin [AppHolder]. */
 class AppState(val store: Storage, val sfx: Sfx) {
@@ -28,6 +28,32 @@ class AppState(val store: Storage, val sfx: Sfx) {
 
     /** Bluetooth: controlorul Android (setat din MainActivity). */
     var bt: BtController? = null
+
+    // ---- online (internet): prezență, invitații
+    var hub: HubClient? = null
+    val hubRev = mutableIntStateOf(0)
+    var onlineOn by mutableStateOf(store.onlineOn())
+    var onlineName by mutableStateOf(store.onlineName().ifBlank { settings.name0 })
+    var onlineGame by mutableStateOf<String?>(null)   // jocul ales din fereastra de pornire (invitații merg cu el)
+    var onlineVariant = ""
+    private val mainH = android.os.Handler(android.os.Looper.getMainLooper())
+    fun setOnline(on: Boolean) {
+        onlineOn = on; store.setOnlineOn(on)
+        if (on) {
+            val h = hub ?: HubClient(HUB_URL, store.onlineId(), onlineName).also { hub = it }
+            h.name = onlineName
+            h.onChange = { hubRev.intValue = hubRev.intValue + 1 }
+            h.onStart = { hs, link ->
+                mainH.post {
+                    val me = hs.me; val op = hs.opp
+                    startNet(NetStart(hs.game, hs.variant, hs.seed, if (hs.seat == 0) me else op, if (hs.seat == 0) op else me, hs.seat), link)
+                }
+            }
+            h.start()
+        } else { hub?.stop() }
+        hubRev.intValue = hubRev.intValue + 1
+    }
+    fun renameOnline(n: String) { onlineName = n; store.setOnlineName(n); hub?.name = n }
     fun attachBt(c: BtController) { bt = c; c.onReady = { si, link -> startNet(si, link) } }
 
     /** Partidă în rețea: jocul, varianta și seed-ul vin de la gazdă; ambii simulează la fel, se schimbă doar mutările. */
