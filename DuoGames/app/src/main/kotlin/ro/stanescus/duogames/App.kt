@@ -53,7 +53,7 @@ class AppState(val store: Storage, val sfx: Sfx) {
         } else { hub?.stop() }
         hubRev.intValue = hubRev.intValue + 1
     }
-    fun renameOnline(n: String) { onlineName = n; store.setOnlineName(n); hub?.name = n }
+    fun renameOnline(n: String) { onlineName = n; store.setOnlineName(n); hub?.rename(n) }
     fun attachBt(c: BtController) { bt = c; c.onReady = { si, link -> startNet(si, link) } }
 
     /** Partidă în rețea: jocul, varianta și seed-ul vin de la gazdă; ambii simulează la fel, se schimbă doar mutările. */

@@ -81,6 +81,7 @@ class HubClient(val base: String, val id: String, @Volatile var name: String) {
     @Volatile var players: List<OnlinePlayer> = emptyList()
     val invites = CopyOnWriteArrayList<Invite>()
     @Volatile var notice: String? = null
+    @Volatile var err: String = ""
     @Volatile var sentIid = -1
     @Volatile var sentTo = ""
     var onChange: () -> Unit = {}
@@ -111,18 +112,22 @@ class HubClient(val base: String, val id: String, @Volatile var name: String) {
             c.requestMethod = "POST"; c.connectTimeout = 8000; c.readTimeout = 12000; c.doOutput = true
             c.setRequestProperty("content-type", "application/json")
             c.outputStream.use { it.write(json.toByteArray()) }
-            val txt = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
+            val code = c.responseCode
+            val txt = (if (code in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
+            if (code !in 200..299 && code != 401) err = "HTTP $code"
             @Suppress("UNCHECKED_CAST") (MiniJson.parse(txt) as? Map<String, Any?>)
-        } catch (e: Throwable) { null }
+        } catch (e: Throwable) { err = e.javaClass.simpleName + ": " + (e.message ?: ""); null }
     }
 
     private fun get(path: String, readMs: Int): Map<String, Any?>? {
         return try {
             val c = URL(base + path).openConnection() as HttpURLConnection
             c.connectTimeout = 8000; c.readTimeout = readMs
-            val txt = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
+            val code = c.responseCode
+            val txt = (if (code in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
+            if (code !in 200..299 && code != 401) err = "HTTP $code"
             @Suppress("UNCHECKED_CAST") (MiniJson.parse(txt) as? Map<String, Any?>)
-        } catch (e: Throwable) { null }
+        } catch (e: Throwable) { err = e.javaClass.simpleName + ": " + (e.message ?: ""); null }
     }
 
     private fun hello(): Boolean { val r = post("/hello", "{\"id\":\"$id\",\"name\":${MiniJson.quote(name)}}"); return r != null && r["ok"] == true }
@@ -166,11 +171,18 @@ class HubClient(val base: String, val id: String, @Volatile var name: String) {
     /** Trimite o invitație; returnează false dacă jucătorul nu mai e disponibil. */
     fun invite(to: OnlinePlayer, game: String, variant: String): Boolean {
         notice = null
-        val r = post("/invite", "{\"id\":\"$id\",\"to\":${MiniJson.quote(to.id)},\"game\":${MiniJson.quote(game)},\"variant\":${MiniJson.quote(variant)}}")
+        val body = "{\"id\":\"$id\",\"to\":${MiniJson.quote(to.id)},\"game\":${MiniJson.quote(game)},\"variant\":${MiniJson.quote(variant)}}"
+        var r = post("/invite", body)
+        if (r != null && r["err"] == "hello") { hello(); r = post("/invite", body) }
         if (r != null && r["ok"] == true) { sentIid = (r["iid"] as Double).toInt(); sentTo = to.name; changed(); return true }
-        notice = if (r?.get("err") == "busy") "${to.name} este într-un joc." else "${to.name} nu mai e disponibil."
+        notice = when {
+            r == null -> "Nu pot contacta serverul ($err). Verifică internetul."
+            r["err"] == "busy" -> "${to.name} este într-un joc."
+            else -> "${to.name} nu mai e conectat. Lista se actualizează; încearcă din nou."
+        }
         changed(); return false
     }
+    fun rename(n: String) { name = n; if (running) Thread { hello() }.also { it.isDaemon = true }.start() }
     fun cancelInvite() { val i = sentIid; sentIid = -1; if (i >= 0) Thread { post("/cancel", "{\"id\":\"$id\",\"iid\":$i}") }.also { it.isDaemon = true }.start(); changed() }
     fun respond(inv: Invite, yes: Boolean) { invites.remove(inv); changed(); Thread { post("/respond", "{\"id\":\"$id\",\"iid\":${inv.iid},\"yes\":$yes}") }.also { it.isDaemon = true }.start() }
 }

@@ -74,3 +74,6 @@
 - Invitații la orice joc pentru doi (cu variantă): alegi jucătorul și jocul, el primește „Acceptă/Refuză”; ambii joacă pe telefonul lor.
 - Mod nou „Online” și în fereastra de pornire a fiecărui joc.
 - Permisiune nouă: INTERNET (doar pentru modul Online). Serverul (Cloudflare Worker) trebuie publicat separat; fără el modul Online nu se conectează.
+
+## 1.0.14
+- Online: mesajele de eroare spun acum motivul (fără server / jucător deconectat), ecranul arată detalii de conexiune, invitația reîncearcă automat după reconectare, schimbarea numelui se vede imediat la ceilalți.

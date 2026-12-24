@@ -50,6 +50,7 @@ fun OnlineScreen(app: AppState) {
                 if (app.onlineOn) {
                     val ok = hub?.connected == true
                     Text(if (ok) "Conectat la server." else "Mă conectez la server… (e nevoie de internet)", color = if (ok) cs.primary else cs.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                    if (!ok && hub?.err?.isNotEmpty() == true) Text("Detalii: ${hub.err}", color = cs.error, fontSize = 12.sp)
                 }
             }
         }
