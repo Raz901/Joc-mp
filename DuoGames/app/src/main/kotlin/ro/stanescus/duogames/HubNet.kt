@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 
-const val APP_VER = "1.0.15"
+const val APP_VER = "1.0.16"
 const val HUB_URL = "https://duogames-hub.stanescuraz.workers.dev"
 
 /** JSON minimal (doar ce trimite hub-ul): obiecte, liste, șiruri, numere, true/false/null. */
@@ -172,7 +172,9 @@ class HubClient(val base: String, val id: String, @Volatile var name: String) {
     private fun sleep(ms: Long) { try { Thread.sleep(ms) } catch (e: Throwable) { } }
 
     /** Trimite o invitație; returnează false dacă jucătorul nu mai e disponibil. */
-    fun invite(to: OnlinePlayer, game: String, variant: String): Boolean {
+    /** Apelată din interfață: rețeaua nu are voie pe firul principal, deci rulează pe un fir separat. */
+    fun invite(to: OnlinePlayer, game: String, variant: String) { Thread { inviteSync(to, game, variant) }.also { it.isDaemon = true }.start() }
+    fun inviteSync(to: OnlinePlayer, game: String, variant: String): Boolean {
         notice = null
         val body = "{\"id\":\"$id\",\"to\":${MiniJson.quote(to.id)},\"game\":${MiniJson.quote(game)},\"variant\":${MiniJson.quote(variant)}}"
         var r = post("/invite", body)

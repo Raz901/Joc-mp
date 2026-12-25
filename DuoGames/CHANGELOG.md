@@ -80,3 +80,6 @@
 
 ## 1.0.15
 - Online: versiunea apare în ecranul Online, iar mesajul de eroare la invitație arată răspunsul serverului (pentru diagnostic).
+
+## 1.0.16
+- Online: corectat blocajul la invitație (apelul de rețea rula pe firul principal al Android și era refuzat). Invitația se trimite acum în fundal.
