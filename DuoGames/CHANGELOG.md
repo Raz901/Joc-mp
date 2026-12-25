@@ -77,3 +77,6 @@
 
 ## 1.0.14
 - Online: mesajele de eroare spun acum motivul (fără server / jucător deconectat), ecranul arată detalii de conexiune, invitația reîncearcă automat după reconectare, schimbarea numelui se vede imediat la ceilalți.
+
+## 1.0.15
+- Online: versiunea apare în ecranul Online, iar mesajul de eroare la invitație arată răspunsul serverului (pentru diagnostic).

@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 
+const val APP_VER = "1.0.15"
 const val HUB_URL = "https://duogames-hub.stanescuraz.workers.dev"
 
 /** JSON minimal (doar ce trimite hub-ul): obiecte, liste, șiruri, numere, true/false/null. */
@@ -82,6 +83,7 @@ class HubClient(val base: String, val id: String, @Volatile var name: String) {
     val invites = CopyOnWriteArrayList<Invite>()
     @Volatile var notice: String? = null
     @Volatile var err: String = ""
+    @Volatile var raw: String = ""
     @Volatile var sentIid = -1
     @Volatile var sentTo = ""
     var onChange: () -> Unit = {}
@@ -114,6 +116,7 @@ class HubClient(val base: String, val id: String, @Volatile var name: String) {
             c.outputStream.use { it.write(json.toByteArray()) }
             val code = c.responseCode
             val txt = (if (code in 200..299) c.inputStream else c.errorStream).bufferedReader().use { it.readText() }
+            raw = "$code " + txt.take(60)
             if (code !in 200..299 && code != 401) err = "HTTP $code"
             @Suppress("UNCHECKED_CAST") (MiniJson.parse(txt) as? Map<String, Any?>)
         } catch (e: Throwable) { err = e.javaClass.simpleName + ": " + (e.message ?: ""); null }
@@ -178,7 +181,7 @@ class HubClient(val base: String, val id: String, @Volatile var name: String) {
         notice = when {
             r == null -> "Nu pot contacta serverul ($err). Verifică internetul."
             r["err"] == "busy" -> "${to.name} este într-un joc."
-            else -> "${to.name} nu mai e conectat. Lista se actualizează; încearcă din nou."
+            else -> "${to.name} nu mai e conectat. Lista se actualizează; încearcă din nou. [v$APP_VER · $raw]"
         }
         changed(); return false
     }

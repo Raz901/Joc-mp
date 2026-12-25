@@ -41,6 +41,7 @@ fun OnlineScreen(app: AppState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Glyph.BACK, { app.onlineGame = null; app.screen = Screen.MENU })
             Text("Online", color = cs.primary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("  v$APP_VER", color = cs.onSurfaceVariant, fontSize = 12.sp)
         }
         Card2(Modifier.fillMaxWidth()) {
             Column {
