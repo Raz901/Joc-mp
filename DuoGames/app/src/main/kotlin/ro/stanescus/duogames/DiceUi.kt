@@ -11,33 +11,54 @@ abstract class DiceView(ctx: Ctx) : CardView(ctx) {
 
 // ============================================================ Yahtzee
 class YahtzeeView(ctx: Ctx) : DiceView(ctx) {
-    private var keep = 0
+    private var turnKey = -1
+    private var keep = 0     // zarurile păstrate rămân selectate între aruncări, până le deselectezi tu sau se termină tura
     private val cat = arrayOf("Ași", "Doi", "Trei", "Patru", "Cinci", "Șase", "Trei la fel", "Careu", "Full", "Chintă mică", "Chintă mare", "Yahtzee", "Șansă")
-    override fun reset() { keep = 0 }
+    override fun reset() { keep = 0; turnKey = -1 }
     override fun draw(s: Scene) {
-        begin(s); val gm = g as Yahtzee
+        begin(s); val gm = g as Yahtzee; val S = gm.sheets
+        val tk = gm.rounds * 2 + gm.turn; if (tk != turnKey) { turnKey = tk; keep = 0 }
         val ds = min(W * 0.15f, H * 0.1f); val x0 = (W - (ds * 5 + ds * 0.3f * 4)) / 2
-        for (i in 0..4) { val x = x0 + i * ds * 1.3f; val held = (keep shr i) and 1 == 1
+        for (i in 0..4) { val x = x0 + i * ds * 1.3f; val held = (keep shr i) and 1 == 1 && gm.rollsLeft > 0
             if (held) s.rect(x - 4, H * 0.07f - 4, ds + 8, ds + 8, null, ds * 0.2f, C.hex(0xFFD54F), 3f)
             Piece.die(s, x, H * 0.07f, ds, gm.dice[i]); addHit(x, H * 0.07f, ds, ds, i) }
         lab(s, "Aruncări rămase: ${gm.rollsLeft}  •  ${ctx.names[gm.turn]}", W / 2, H * 0.07f + ds + H * 0.035f, H * 0.026f)
         bar(s, listOf("Aruncă" to 300 + keep), H * 0.07f + ds + H * 0.05f, H * 0.065f)
         val y0 = H * 0.07f + ds + H * 0.14f; val rh = (H - y0 - H * 0.03f) / 16f
         s.rect(W * 0.04f, y0, W * 0.92f, rh * 16f, C.alpha(C.hex(0xF6F0E1), 0.94f), rh * 0.4f)
-        lab(s, ctx.names[0], W * 0.62f, y0 + rh * 0.75f, rh * 0.6f, C.hex(0x333333)); lab(s, ctx.names[1], W * 0.84f, y0 + rh * 0.75f, rh * 0.6f, C.hex(0x333333))
-        for (c in 0..12) { val y = y0 + rh * (c + 1 + (if (c >= 6) 1 else 0)); val legal = ctx.isLegal(200 + c)
-            if (legal) { s.rect(W * 0.05f, y, W * 0.9f, rh, C.alpha(Pal.SAGE, 0.25f), rh * 0.3f); addHit(W * 0.05f, y, W * 0.9f, rh, BTN + 200 + c) }
-            s.text(cat[c], W * 0.08f, y + rh * 0.72f, rh * 0.58f, C.hex(0x333333), 0, false)
-            for (p in 0..1) { val v = gm.sheet[p][c]; val x = W * (0.62f + 0.22f * p)
-                if (v >= 0) s.text(v.toString(), x, y + rh * 0.72f, rh * 0.6f, C.hex(0x222222), 1, true)
-                else if (p == gm.turn && legal) s.text(gm.score(c, gm.dice, false).toString(), x, y + rh * 0.72f, rh * 0.6f, C.alpha(C.hex(0x2E7D32), 0.8f), 1, false) } }
+        // poziția coloanelor: o foaie = două coloane (câte una pe jucător); trei foi = șase coloane
+        val cw = if (S == 1) W * 0.22f else W * 0.1f
+        fun colX(p: Int, sh: Int) = if (S == 1) W * (0.62f + 0.22f * p) else W * 0.36f + cw * (p * S + sh + 0.5f)
+        val fs = if (S == 1) 1f else 0.82f
+        if (S == 1) { for (p in 0..1) lab(s, ctx.names[p], colX(p, 0), y0 + rh * 0.75f, rh * 0.6f, C.hex(0x333333)) }
+        else for (p in 0..1) {
+            val cx = W * 0.36f + cw * (p * S + S / 2f)
+            lab(s, ctx.names[p], cx, y0 + rh * 0.45f, rh * 0.42f, C.hex(0x333333))
+            for (sh in 0 until S) lab(s, "×${gm.mult(sh)}", colX(p, sh), y0 + rh * 0.9f, rh * 0.3f, C.hex(0x777777))
+            if (p == 0) s.line(W * 0.36f + cw * S, y0 + rh * 0.1f, W * 0.36f + cw * S, y0 + rh * 15.9f, C.alpha(C.hex(0x333333), 0.25f), 2f)
+        }
+        for (c in 0..12) { val y = y0 + rh * (c + 1 + (if (c >= 6) 1 else 0))
+            if (S == 1) { val legal = ctx.isLegal(200 + c)
+                if (legal) { s.rect(W * 0.05f, y, W * 0.9f, rh, C.alpha(Pal.SAGE, 0.25f), rh * 0.3f); addHit(W * 0.05f, y, W * 0.9f, rh, BTN + 200 + c) } }
+            s.text(cat[c], W * 0.08f, y + rh * 0.72f, rh * 0.58f * fs, C.hex(0x333333), 0, false)
+            for (p in 0..1) for (sh in 0 until S) { val v = gm.sheet[p][sh * 13 + c]; val x = colX(p, sh); val k = sh * 13 + c
+                val legal = p == gm.turn && ctx.isLegal(200 + k)
+                if (S > 1 && legal) { s.rect(x - cw * 0.47f, y + rh * 0.04f, cw * 0.94f, rh * 0.92f, C.alpha(Pal.SAGE, 0.3f), rh * 0.25f); addHit(x - cw * 0.5f, y, cw, rh, BTN + 200 + k) }
+                if (v >= 0) s.text(v.toString(), x, y + rh * 0.72f, rh * 0.6f * fs, C.hex(0x222222), 1, true)
+                else if (legal) s.text(gm.score(c, gm.dice, false).toString(), x, y + rh * 0.72f, rh * 0.6f * fs, C.alpha(C.hex(0x2E7D32), 0.8f), 1, false) } }
         val yb = y0 + rh * 7
-        s.text("Bonus (≥63)", W * 0.08f, yb + rh * 0.72f, rh * 0.5f, C.hex(0x777777), 0, false)
-        for (p in 0..1) s.text("${gm.upperSum(p)}/63", W * (0.62f + 0.22f * p), yb + rh * 0.72f, rh * 0.5f, C.hex(0x777777), 1, false)
+        s.text("Bonus (≥63)", W * 0.08f, yb + rh * 0.72f, rh * 0.5f * fs, C.hex(0x777777), 0, false)
+        for (p in 0..1) for (sh in 0 until S) s.text("${gm.upperSum(p, sh)}/63", colX(p, sh), yb + rh * 0.72f, rh * 0.5f * (if (S == 1) 1f else 0.7f), C.hex(0x777777), 1, false)
         val yt = y0 + rh * 15
-        s.text("TOTAL", W * 0.08f, yt + rh * 0.72f, rh * 0.62f, C.hex(0x222222), 0, true); for (p in 0..1) s.text(gm.total(p).toString(), W * (0.62f + 0.22f * p), yt + rh * 0.72f, rh * 0.66f, C.hex(0x222222), 1, true)
+        s.text("TOTAL", W * 0.08f, yt + rh * 0.72f, rh * 0.62f * fs, C.hex(0x222222), 0, true)
+        for (p in 0..1) { if (S == 1) s.text(gm.total(p).toString(), colX(p, 0), yt + rh * 0.72f, rh * 0.66f, C.hex(0x222222), 1, true)
+            else s.text(gm.total(p).toString(), W * 0.36f + cw * (p * S + S / 2f), yt + rh * 0.72f, rh * 0.66f, C.hex(0x222222), 1, true) }
     }
-    override fun tap(x: Float, y: Float) { val t = hitAt(x, y) ?: return; if (t >= BTN) { if (ctx.tryMove(t - BTN)) keep = 0; return }; if (t in 0..4 && (g as Yahtzee).rollsLeft > 0) keep = keep xor (1 shl t) }
+    override fun tap(x: Float, y: Float) {
+        val t = hitAt(x, y) ?: return
+        if (t >= BTN) { val m = t - BTN; val ok = ctx.tryMove(m); if (ok && m in 200..299) keep = 0; return }
+        if (t in 0..4 && (g as Yahtzee).rollsLeft > 0) keep = keep xor (1 shl t)
+    }
 }
 
 // ============================================================ Farkle

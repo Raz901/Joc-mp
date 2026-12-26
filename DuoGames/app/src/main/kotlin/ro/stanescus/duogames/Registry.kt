@@ -78,7 +78,7 @@ object Registry {
         t("holdem", "Poker Texas Hold'em", C_CARD, "♥", "Heads-up: două cărți ale tale și cinci comune. Pariază, plătește sau renunță.", { _, s -> Holdem(seed = s) }, { HoldemView(it) }),
         t("solitaire", "Pasians duel", C_CARD, "♣", "Același pasians Klondike pentru amândoi: cine termină primul (sau avansează mai mult) câștigă.", { _, s -> SolitaireDuel(seed = s) }, { SolitaireView(it) }),
         // ---- Zaruri
-        t("yahtzee", "Yahtzee", C_DICE, "⚄", "Aruncă cinci zaruri de până la trei ori și completează combinația din foaie. Cel mai mare scor câștigă.", { _, s -> Yahtzee(seed = s) }, { YahtzeeView(it) }),
+        t("yahtzee", "Yahtzee", C_DICE, "⚄", "Aruncă cinci zaruri de până la trei ori și completează combinația din foaie. Atinge zarurile pe care vrei să le păstrezi: rămân selectate între aruncări până le deselectezi tu. Varianta cu 3 tabele are trei foi (×1, ×2, ×3), iar la fiecare tură alegi caseta din oricare. Cel mai mare scor câștigă.", { v, s -> Yahtzee(seed = s, sheets = if (v.startsWith("3")) 3 else 1) }, { YahtzeeView(it) }, listOf("O foaie", "3 tabele (×1, ×2, ×3)")),
         t("farkle", "Farkle", C_DICE, "⚅", "Păstrează zaruri care punctează și riscă restul. Dacă nu punctezi, pierzi totul din tură.", { _, s -> Farkle(seed = s) }, { FarkleView(it) }),
         t("pig", "Porcul", C_DICE, "⚀", "Aruncă și adună. Un 1 pierde punctele turei. Primul la 100 câștigă.", { _, s -> Pig(seed = s) }, { PigView(it) }),
         t("shutbox", "Cutia închisă", C_DICE, "▤", "Închide numere a căror sumă e aruncarea. Scorul mic câștigă.", { _, s -> ShutBox(seed = s) }, { ShutBoxView(it) }),

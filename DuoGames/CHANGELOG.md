@@ -83,3 +83,7 @@
 
 ## 1.0.16
 - Online: corectat blocajul la invitație (apelul de rețea rula pe firul principal al Android și era refuzat). Invitația se trimite acum în fundal.
+
+## 1.0.17
+- Yahtzee: zarurile păstrate rămân selectate între aruncări (până le deselectezi tu sau se termină tura).
+- Yahtzee: variantă nouă „3 tabele (×1, ×2, ×3)”: trei foi pe jucător, la fiecare tură alegi caseta din oricare; 39 de runde. Joker, bonus 35 și bonus Yahtzee se aplică pe fiecare foaie.

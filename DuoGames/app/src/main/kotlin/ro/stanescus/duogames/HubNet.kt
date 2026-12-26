@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 
-const val APP_VER = "1.0.16"
+const val APP_VER = "1.0.17"
 const val HUB_URL = "https://duogames-hub.stanescuraz.workers.dev"
 
 /** JSON minimal (doar ce trimite hub-ul): obiecte, liste, șiruri, numere, true/false/null. */

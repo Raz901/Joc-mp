@@ -5,16 +5,17 @@ import kotlin.random.Random
 // ======================================================================= Yahtzee
 /**
  * Yahtzee complet (13 categorii, bonus superior 35, bonus Yahtzee 100 și reguli Joker).
- * Mutare: 200+categorie (scor) sau 300+mască (păstrează zarurile din mască și aruncă restul).
+ * Variantă „3 tabele”: fiecare jucător are trei foi (înmulțite cu 1, 2, 3) și la fiecare tură alege orice casetă liberă din oricare.
+ * Mutare: 200+(foaie*13+categorie) (scor) sau 300+mască (păstrează zarurile din mască și aruncă restul).
  * Zarurile primei aruncări se aruncă automat la începutul turei.
  */
-class Yahtzee(seed: Long = 99L) : TurnGame() {
+class Yahtzee(seed: Long = 99L, val sheets: Int = 1) : TurnGame() {
     override val id = "yahtzee"
     override fun scoreStrings(): Array<String>? = arrayOf("${total(0)}", "${total(1)}")
     val dice = IntArray(5)
     var rollsLeft = 2
-    val sheet = Array(2) { IntArray(13) { -1 } }
-    val bonuses = IntArray(2)
+    val sheet = Array(2) { IntArray(13 * sheets) { -1 } }    // [jucător][foaie*13 + categorie]
+    val bonuses = IntArray(2 * sheets)                          // [jucător*foi + foaie]
     var rng = Rng(seed)
     var rounds = 0
     override var turn = 0
@@ -23,9 +24,10 @@ class Yahtzee(seed: Long = 99L) : TurnGame() {
         private set
     override val stochastic get() = true
     init { roll(31.inv() and 31) }
+    fun mult(sh: Int) = sh + 1
     private fun roll(keep: Int) { for (i in 0..4) if ((keep shr i) and 1 == 0) dice[i] = rng.nextInt(6) + 1 }
     override fun copy(): TurnGame {
-        val g = Yahtzee(1); dice.copyInto(g.dice); g.rollsLeft = rollsLeft; for (i in 0..1) sheet[i].copyInto(g.sheet[i]); bonuses.copyInto(g.bonuses)
+        val g = Yahtzee(1, sheets); dice.copyInto(g.dice); g.rollsLeft = rollsLeft; for (i in 0..1) sheet[i].copyInto(g.sheet[i]); bonuses.copyInto(g.bonuses)
         g.rng = rng.copy(); g.rounds = rounds; g.turn = turn; g.winner = winner; return g
     }
     override fun determinize(p: Int, r: Rng): TurnGame { val g = copy() as Yahtzee; g.rng = Rng(r.next().toLong() * 17 + 3); return g }
@@ -44,20 +46,27 @@ class Yahtzee(seed: Long = 99L) : TurnGame() {
             else -> sum
         }
     }
-    /** Categoriile permise acum (cu regulile Joker). */
+    /** Casetele permise acum, ca index foaie*13+categorie (cu regulile Joker aplicate pe fiecare foaie). */
     fun openCats(p: Int = turn): List<Int> {
-        val open = (0..12).filter { sheet[p][it] < 0 }
-        if (isYahtzee(dice) && sheet[p][11] >= 0) {
-            val up = dice[0] - 1
-            if (sheet[p][up] < 0) return listOf(up)
-            val lower = open.filter { it >= 6 }
-            if (lower.isNotEmpty()) return lower
+        val res = ArrayList<Int>()
+        for (sh in 0 until sheets) {
+            val base = sh * 13
+            val open = (0..12).filter { sheet[p][base + it] < 0 }
+            if (open.isEmpty()) continue
+            if (isYahtzee(dice) && sheet[p][base + 11] >= 0) {
+                val up = dice[0] - 1
+                if (sheet[p][base + up] < 0) { res.add(base + up); continue }
+                val lower = open.filter { it >= 6 }
+                if (lower.isNotEmpty()) { lower.forEach { res.add(base + it) }; continue }
+            }
+            open.forEach { res.add(base + it) }
         }
-        return open
+        return res
     }
-    private fun jokerNow(p: Int, cat: Int) = isYahtzee(dice) && sheet[p][11] >= 0 && cat >= 8 && cat <= 10
-    fun upperSum(p: Int) = (0..5).sumOf { maxOf(sheet[p][it], 0) }
-    fun total(p: Int) = sheet[p].sumOf { maxOf(it, 0) } + (if (upperSum(p) >= 63) 35 else 0) + 100 * bonuses[p]
+    private fun jokerNow(p: Int, sh: Int, cat: Int) = isYahtzee(dice) && sheet[p][sh * 13 + 11] >= 0 && cat >= 8 && cat <= 10
+    fun upperSum(p: Int, sh: Int = 0) = (0..5).sumOf { maxOf(sheet[p][sh * 13 + it], 0) }
+    fun sheetTotal(p: Int, sh: Int) = (0..12).sumOf { maxOf(sheet[p][sh * 13 + it], 0) } + (if (upperSum(p, sh) >= 63) 35 else 0) + 100 * bonuses[p * sheets + sh]
+    fun total(p: Int) = (0 until sheets).sumOf { sheetTotal(p, it) * mult(it) }
     override fun legal(): IntArray {
         if (winner != ONGOING) return IntArray(0)
         val l = ArrayList<Int>()
@@ -69,32 +78,30 @@ class Yahtzee(seed: Long = 99L) : TurnGame() {
     override fun play(m: Int) {
         val p = turn
         if (m >= 300) { roll(m - 300); rollsLeft--; return }
-        val cat = m - 200
-        if (isYahtzee(dice) && sheet[p][11] == 50) bonuses[p]++
-        sheet[p][cat] = score(cat, dice, jokerNow(p, cat))
+        val k = m - 200; val sh = k / 13; val cat = k % 13
+        if (isYahtzee(dice) && sheet[p][sh * 13 + 11] == 50) bonuses[p * sheets + sh]++
+        sheet[p][k] = score(cat, dice, jokerNow(p, sh, cat))
         if (turn == 1) rounds++
-        if (rounds >= 13) { val a = total(0); val b = total(1); winner = if (a > b) 0 else if (b > a) 1 else DRAWN; return }
+        if (rounds >= 13 * sheets) { val a = total(0); val b = total(1); winner = if (a > b) 0 else if (b > a) 1 else DRAWN; return }
         turn = 1 - turn; rollsLeft = 2; roll(0)
     }
     override fun eval(p: Int): Int = total(p) - total(1 - p)
     override fun aiMove(level: Int, r: Random): Int? {
         if (r.nextInt(100) < intArrayOf(35, 10, 0, 0)[level]) { val l = legal(); return l[r.nextInt(l.size)] }
         val cats = openCats()
-        fun catValue(d: IntArray): Double {
-            var best = -1e9
-            val y = isYahtzee(d)
-            for (c in cats) {
-                val jk = y && sheet[turn][11] >= 0 && c >= 8 && c <= 10
-                var v = score(c, d, jk) - EV[c]
-                if (c < 6 && score(c, d, false) >= 3 * (c + 1)) v += 5.0
-                if (c == 11 && y) v += 30.0
-                if (v > best) best = v
-            }
-            return best
+        val tp = turn
+        fun kv(k: Int, d: IntArray): Double {
+            val sh = k / 13; val c = k % 13; val y = isYahtzee(d)
+            val jk = y && sheet[tp][sh * 13 + 11] >= 0 && c >= 8 && c <= 10
+            var v = (score(c, d, jk) - EV[c]).toDouble()
+            if (c < 6 && score(c, d, false) >= 3 * (c + 1)) v += 5.0
+            if (c == 11 && y) v += 30.0
+            return v * mult(sh)
         }
+        fun catValue(d: IntArray): Double { var best = -1e9; for (k in cats) { val v = kv(k, d); if (v > best) best = v }; return best }
         if (rollsLeft == 0) {
             var bc = cats[0]; var bv = -1e9
-            for (c in cats) { val jk = isYahtzee(dice) && sheet[turn][11] >= 0 && c in 8..10; var v = score(c, dice, jk) - EV[c]; if (c < 6 && score(c, dice, false) >= 3 * (c + 1)) v += 5.0; if (v > bv) { bv = v; bc = c } }
+            for (k in cats) { val v = kv(k, dice); if (v > bv) { bv = v; bc = k } }
             return 200 + bc
         }
         val sims = intArrayOf(8, 30, 90, 260)[level]
@@ -119,7 +126,7 @@ class Yahtzee(seed: Long = 99L) : TurnGame() {
             if (v > bv) { bv = v; bm = mask }
         }
         // dacă păstrarea tuturor e mai bună decât orice rearuncare, notăm
-        val bestCat = cats.maxByOrNull { c -> val jk = isYahtzee(dice) && sheet[turn][11] >= 0 && c in 8..10; score(c, dice, jk) - EV[c] }!!
+        val bestCat = cats.maxByOrNull { kv(it, dice) }!!
         if (cur >= bv + 2.0) return 200 + bestCat
         return 300 + bm
     }
